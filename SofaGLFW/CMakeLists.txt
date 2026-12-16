@@ -39,6 +39,28 @@ elseif( (DEFINED SOFA_ALLOW_FETCH_DEPENDENCIES AND SOFA_ALLOW_FETCH_DEPENDENCIES
             GIT_TAG        3.4
     )
 
+    # GLFW only accepts hardware-accelerated OpenGL on macOS, hence no window can be created in a
+    # virtual machine. This patch adds a fallback on Apple's software renderer.
+    # A user-provided GLFW_LOCAL_DIRECTORY is never modified.
+    if(APPLE AND "${GLFW_LOCAL_DIRECTORY}" STREQUAL "")
+        find_package(Git QUIET)
+        set(GLFW_PATCH_FILE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/glfw-macos-software-renderer.patch")
+        # if the patch can be reverted, it is already applied
+        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --reverse --check "${GLFW_PATCH_FILE}"
+            WORKING_DIRECTORY "${glfw_SOURCE_DIR}"
+            RESULT_VARIABLE GLFW_PATCH_MISSING OUTPUT_QUIET ERROR_QUIET)
+        if(GLFW_PATCH_MISSING)
+            execute_process(COMMAND "${GIT_EXECUTABLE}" apply "${GLFW_PATCH_FILE}"
+                WORKING_DIRECTORY "${glfw_SOURCE_DIR}"
+                RESULT_VARIABLE GLFW_PATCH_FAILED ERROR_VARIABLE GLFW_PATCH_ERROR)
+            if(GLFW_PATCH_FAILED)
+                message(WARNING "${PROJECT_NAME}: could not patch GLFW, the GUI will require hardware-accelerated OpenGL.\n${GLFW_PATCH_ERROR}")
+            else()
+                message(STATUS "${PROJECT_NAME}: patched GLFW to support software OpenGL rendering")
+            endif()
+        endif()
+    endif()
+
 endif()
 
 set(SOFAGLFW_SOURCE_DIR src/SofaGLFW)
