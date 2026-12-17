@@ -23,7 +23,13 @@
 
 #include <SofaGLFW/render/IRenderBackend.h>
 
+#include <SofaGLFW/render/bgfx/SceneFrameBuffer.h>
+
 #include <bgfx/c99/bgfx.h>
+
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace sofaglfw::render
 {
@@ -31,6 +37,10 @@ namespace sofaglfw::render
 /// bgfx implementation of IRenderBackend. This is the only place, together with
 /// the other files under render/bgfx/, where <bgfx/*> is included on the
 /// SofaGLFW side.
+///
+/// On a window of GLFW's null platform (offscreen mode), bgfx runs headless, without any
+/// display: the scene is rendered into a frame buffer, which stands for the back buffer,
+/// and its screenshots are read back asynchronously.
 class RenderBackendBGFX : public IRenderBackend
 {
 public:
@@ -63,7 +73,35 @@ private:
     void applyReset();
     void resetSwapChain(uint32_t width, uint32_t height);
 
+    /// Headless: (re)create the frame buffer standing for the back buffer, and render the
+    /// scene views into it. @return success.
+    bool createOffscreenTarget(uint32_t width, uint32_t height);
+    /// Headless: queue the copy of the frame buffer, saved to @p path once read back.
+    bool requestOffscreenScreenshot(const std::string& path);
+    /// Headless: save the screenshots read back by @p presentedFrame.
+    void saveCompletedReadbacks(uint32_t presentedFrame);
+    /// Headless: wait for the pending screenshots, then release the bgfx resources.
+    void releaseOffscreenTarget();
+
+    /// A screenshot being read back. Saving every frame needs several of them in flight;
+    /// they are reused once saved.
+    struct Readback
+    {
+        bgfx_texture_handle_t texture{UINT16_MAX};
+        uint16_t width{0};
+        uint16_t height{0};
+        uint32_t frame{0}; ///< the pixels are available once this frame is presented
+        std::vector<uint8_t> pixels; ///< written by bgfx until then
+        std::string path; ///< empty when idle
+    };
+
     GLFWwindow* m_window{nullptr};
+
+    bool m_headless{false};
+    SceneFrameBuffer m_offscreenTarget;
+    uint16_t m_offscreenWidth{0};
+    uint16_t m_offscreenHeight{0};
+    std::vector<std::unique_ptr<Readback>> m_readbacks;
 
 #if WIN32
     bgfx_renderer_type m_type = bgfx_renderer_type::BGFX_RENDERER_TYPE_DIRECT3D11;

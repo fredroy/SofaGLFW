@@ -68,8 +68,10 @@ public:
     bool createWindow(int width, int height, const char* title, bool fullscreenAtStartup = false);
     void destroyWindow();
 
-    /// Window and OpenGL context created but never shown; graphics functions are still
-    /// called. To be set before createWindow().
+    /// Nothing is shown; graphics functions are still called. To be set before init():
+    /// the bgfx backend then needs no display at all (GLFW's null platform, rendering into
+    /// a frame buffer). The OpenGL backend needs one, for a window that is never shown; so
+    /// does bgfx when this is only set between init() and createWindow().
     void setOffscreen(bool offscreen) { m_bOffscreen = offscreen; }
     bool isOffscreen() const { return m_bOffscreen; }
 

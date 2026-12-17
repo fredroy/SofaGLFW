@@ -91,6 +91,10 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    // before init() too: it chooses whether GLFW needs a display
+    const bool isOffscreen = result["offscreen"].as<bool>();
+    glfwGUI.setOffscreen(isOffscreen);
+
     auto nbMSAASamples = result["msaa_samples"].as<unsigned short>();
     if (!glfwGUI.init(nbMSAASamples))
     {
@@ -158,9 +162,6 @@ int main(int argc, char** argv)
             msg_warning("SofaGLFW") << "Invalid resolution: '" << requestedResolution << "', expected WIDTHxHEIGHT. Ignored.";
         }
     }
-
-    const bool isOffscreen = result["offscreen"].as<bool>();
-    glfwGUI.setOffscreen(isOffscreen);
 
     // create a SofaGLFW window
     if (!glfwGUI.createWindow(resolution[0], resolution[1], "SofaGLFW", isFullScreen))

@@ -75,8 +75,11 @@ Using the SHIFT + CTRL keys, you will trigger events on key pressed/released.
 * `-n` or `--nb_iterations`: set the number of iterations to run (batch mode). 0 (unlimited) by default.
 * `--hideProgressBar`: hide the progress bar shown during a bounded run. False by default.
 * `--offscreen`: render offscreen. No window is shown, but the graphics functions are still called. False by default.
-  The window and its OpenGL context are created as usual, they are simply never mapped on screen. Combine it with
-  `--nb_iterations` to get a finite run, since there is no window to close.
+  Combine it with `--nb_iterations` to get a finite run, since there is no window to close.
+  * With the bgfx backend, no display is needed (no X server, no Xvfb): bgfx runs without a window and renders into
+    a frame buffer. One pixel per window unit: images have the requested resolution, even where windows are HiDPI.
+  * With the OpenGL backend, the window and its OpenGL context are created as usual, they are simply never mapped on
+    screen: a display is still needed.
 * `--save_frames`: save each rendered frame as a PNG (`frame_000000.png`, ...) in the given directory,
   created if needed. Giving it starts the animation, as frames are only written while the simulation is animating.
 * `--resolution`: window resolution as `WIDTHxHEIGHT` (e.g. `1920x1080`). It overrides the `resolution` and `fullscreen`
