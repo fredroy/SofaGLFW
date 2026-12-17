@@ -38,6 +38,15 @@ sofa::gui::common::ArgumentParser* SofaGLFWGUI::s_argumentParser = nullptr;
 
 bool SofaGLFWGUI::init()
 {
+    // Before the initialization of GLFW, which needs no display when offscreen with bgfx
+    const bool interactive = isInteractive();
+    const bool offscreen = isOffscreenRequested();
+    if (interactive && offscreen)
+    {
+        msg_warning("SofaGLFWGUI") << "The '" << mGuiName << "' GUI is interactive: '--offscreen' is ignored.";
+    }
+    m_baseGUI.setOffscreen(!interactive && offscreen);
+
     return m_baseGUI.init();
 }
 
@@ -148,17 +157,11 @@ void SofaGLFWGUI::setScene(sofa::simulation::NodeSPtr groot, const char* filenam
 
     m_baseGUI.load();
     const bool interactive = isInteractive();
-    const bool offscreen = isOffscreenRequested();
     const std::string frameOutputDirectory = getRequestedFrameOutputDirectory();
-    if (interactive && offscreen)
-    {
-        msg_warning("SofaGLFWGUI") << "The '" << mGuiName << "' GUI is interactive: '--offscreen' is ignored.";
-    }
     if (interactive && !frameOutputDirectory.empty())
     {
         msg_warning("SofaGLFWGUI") << "The '" << mGuiName << "' GUI is interactive: '--save_frames' is ignored.";
     }
-    m_baseGUI.setOffscreen(!interactive && offscreen);
     m_baseGUI.setFrameOutputDirectory(interactive ? std::string{} : frameOutputDirectory);
     if (!m_baseGUI.createWindow(m_baseGUI.getWindowWidth(), m_baseGUI.getWindowHeight(), std::string("SOFA - " + strFilename).c_str(), m_bCreateWithFullScreen))
         return; // reported; the main loop ends at once without a window

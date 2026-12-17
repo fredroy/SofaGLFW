@@ -86,12 +86,14 @@ if(BGFXPlugin_FOUND)
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/SceneRendererBGFX.h
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/BgfxNativeWindow.h
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/BgfxCallback.h
+        ${SOFAGLFW_SOURCE_DIR}/render/bgfx/SceneFrameBuffer.h
     )
     LIST(APPEND SOURCE_FILES
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/RenderBackendBGFX.cpp
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/SceneRendererBGFX.cpp
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/BgfxNativeWindow.cpp
         ${SOFAGLFW_SOURCE_DIR}/render/bgfx/BgfxCallback.cpp
+        ${SOFAGLFW_SOURCE_DIR}/render/bgfx/SceneFrameBuffer.cpp
     )
 endif()
 

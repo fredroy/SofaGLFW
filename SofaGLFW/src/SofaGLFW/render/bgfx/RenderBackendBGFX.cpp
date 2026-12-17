@@ -127,7 +127,6 @@ bool RenderBackendBGFX::initEngine(GLFWwindow* window, uint32_t width, uint32_t 
 
     m_type = rendererFromEnvironment(m_type);
     init.type = m_type;
-    init.platformData.type = bgfxNativeWindowHandleType();
     // The renderer's debug/validation layers (Vulkan validation, D3D debug layer...)
     // cost CPU and GPU time every frame: only in Debug builds, or when asked for.
 #ifdef NDEBUG
@@ -140,13 +139,26 @@ bool RenderBackendBGFX::initEngine(GLFWwindow* window, uint32_t width, uint32_t 
     int fbWidth, fbHeight;
     glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
 
-    // The window and its back buffer are described by a swap chain (bgfx API >= 160).
-    // Sizes are in framebuffer pixels: bgfx no longer applies the content scale itself.
-    init.swapChain.nwh = bgfxNativeWindowHandle(window);
-    init.swapChain.ndt = bgfxNativeDisplayHandle();
-    init.swapChain.width = static_cast<uint32_t>(fbWidth);
-    init.swapChain.height = static_cast<uint32_t>(fbHeight);
-    init.swapChain.flags = m_reset & kSwapChainFlags;
+    m_headless = glfwGetPlatform() == GLFW_PLATFORM_NULL;
+    if (m_headless)
+    {
+        // No window handle and an empty swap chain: bgfx creates no back buffer.
+        init.swapChain.nwh = nullptr;
+        init.swapChain.ndt = nullptr;
+        init.swapChain.width = 0;
+        init.swapChain.height = 0;
+    }
+    else
+    {
+        // The window and its back buffer are described by a swap chain (bgfx API >= 160).
+        // Sizes are in framebuffer pixels: bgfx no longer applies the content scale itself.
+        init.platformData.type = bgfxNativeWindowHandleType();
+        init.swapChain.nwh = bgfxNativeWindowHandle(window);
+        init.swapChain.ndt = bgfxNativeDisplayHandle();
+        init.swapChain.width = static_cast<uint32_t>(fbWidth);
+        init.swapChain.height = static_cast<uint32_t>(fbHeight);
+        init.swapChain.flags = m_reset & kSwapChainFlags;
+    }
     init.reset = m_reset & ~kSwapChainFlags;
     init.callback = bgfxCallback();
 
@@ -166,7 +178,14 @@ bool RenderBackendBGFX::initEngine(GLFWwindow* window, uint32_t width, uint32_t 
     }
 
     bgfxplugin::context::markInitialized();
-    msg_info("RenderBackendBGFX") << "bgfx renderer: " << bgfx_get_renderer_name(bgfx_get_renderer_type());
+    msg_info("RenderBackendBGFX") << "bgfx renderer: " << bgfx_get_renderer_name(bgfx_get_renderer_type())
+                                  << (m_headless ? " (headless)" : "");
+
+    if (m_headless && !createOffscreenTarget(static_cast<uint32_t>(fbWidth), static_cast<uint32_t>(fbHeight)))
+    {
+        terminate();
+        return false;
+    }
 
     bgfx_set_debug(BGFX_DEBUG_TEXT, BGFX_INVALID_HANDLE, 0);
     bgfx_set_view_clear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x303030ff, 1.0f, 0);
@@ -181,13 +200,17 @@ void RenderBackendBGFX::resize(uint32_t width, uint32_t height)
 uint32_t RenderBackendBGFX::present(GLFWwindow* window)
 {
     SOFA_UNUSED(window);
-    return bgfx_frame(false);
+    const uint32_t frame = bgfx_frame(false);
+    saveCompletedReadbacks(frame);
+    return frame;
 }
 
 void RenderBackendBGFX::terminate()
 {
     if (!m_initialized)
         return;
+
+    releaseOffscreenTarget();
 
     // The scene graph still owns BGFXModel components (and their textures), which
     // are destroyed after the GUI: shutdown() makes every such owner free its bgfx
@@ -200,6 +223,9 @@ bool RenderBackendBGFX::requestBackbufferScreenshot(GLFWwindow* window, const st
 {
     SOFA_UNUSED(compressionLevel); // the bgfx callback writes PNG
     SOFA_UNUSED(window);
+    if (m_headless)
+        return requestOffscreenScreenshot(path);
+
     // Screenshot of the default backbuffer; serviced by the bgfx callback on the
     // next frame.
     bgfx_frame_buffer_handle_t handle = BGFX_INVALID_HANDLE;
@@ -221,6 +247,105 @@ sofa::type::Vec2i RenderBackendBGFX::readBackbufferPixels(GLFWwindow* window, st
     SOFA_UNUSED(window);
     pixels.clear();
     return { 0, 0 };
+}
+
+bool RenderBackendBGFX::createOffscreenTarget(uint32_t width, uint32_t height)
+{
+    const uint32_t maxSize = bgfx_get_caps()->limits.maxTextureSize;
+    const auto targetWidth = static_cast<uint16_t>(std::clamp(width, 1u, maxSize));
+    const auto targetHeight = static_cast<uint16_t>(std::clamp(height, 1u, maxSize));
+
+    if (m_offscreenTarget.isValid())
+        bgfx_destroy_frame_buffer(m_offscreenTarget.frameBuffer); // and its textures
+    m_offscreenTarget = createSceneFrameBuffer(targetWidth, targetHeight, getMsaa());
+    m_offscreenWidth = targetWidth;
+    m_offscreenHeight = targetHeight;
+
+    // Even when invalid: the views must not keep the destroyed handle.
+    for (uint16_t view = 0; view < SceneRendererBGFX::kSceneViewCount; ++view)
+        bgfx_set_view_frame_buffer(view, m_offscreenTarget.frameBuffer);
+
+    if (!m_offscreenTarget.isValid())
+    {
+        msg_error("RenderBackendBGFX") << "Could not create the " << targetWidth << "x" << targetHeight
+                                       << " offscreen frame buffer.";
+        return false;
+    }
+    return true;
+}
+
+bool RenderBackendBGFX::requestOffscreenScreenshot(const std::string& path)
+{
+    if (!m_initialized || path.empty() || !m_offscreenTarget.isValid())
+        return false;
+
+    // An idle read-back of the right size, else a new one: bgfx's frame latency bounds
+    // how many are needed.
+    Readback* readback = nullptr;
+    for (const auto& candidate : m_readbacks)
+    {
+        if (candidate->path.empty() && candidate->width == m_offscreenWidth && candidate->height == m_offscreenHeight)
+        {
+            readback = candidate.get();
+            break;
+        }
+    }
+    if (!readback)
+    {
+        auto created = std::make_unique<Readback>();
+        created->width = m_offscreenWidth;
+        created->height = m_offscreenHeight;
+        created->texture = bgfx_create_texture_2d(m_offscreenWidth, m_offscreenHeight, false, 1,
+            BGFX_TEXTURE_FORMAT_RGBA8, BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK, nullptr, 0);
+        if (created->texture.idx == UINT16_MAX)
+            return false;
+        created->pixels.resize(static_cast<std::size_t>(m_offscreenWidth) * m_offscreenHeight * 4);
+        readback = created.get();
+        m_readbacks.push_back(std::move(created));
+    }
+
+    bgfx_texture_region_t dst{};
+    dst.handle = readback->texture;
+    dst.width = m_offscreenWidth;
+    dst.height = m_offscreenHeight;
+    bgfx_texture_region_t src{};
+    src.handle = m_offscreenTarget.color;
+    src.width = m_offscreenWidth;
+    src.height = m_offscreenHeight;
+    // In the view following those of the scene: copies the frame being drawn.
+    bgfx_blit(SceneRendererBGFX::kSceneViewCount, &dst, &src);
+    readback->frame = bgfx_read_texture(&dst, readback->pixels.data());
+    readback->path = path;
+    return true;
+}
+
+void RenderBackendBGFX::saveCompletedReadbacks(uint32_t presentedFrame)
+{
+    for (const auto& readback : m_readbacks)
+    {
+        if (readback->path.empty() || presentedFrame < readback->frame)
+            continue;
+        saveRgba8Screenshot(readback->path.c_str(), readback->width, readback->height, readback->width * 4u,
+                            readback->pixels.data(), /*bgra*/ false,
+                            /*bottomUp*/ bgfx_get_caps()->originBottomLeft);
+        readback->path.clear();
+    }
+}
+
+void RenderBackendBGFX::releaseOffscreenTarget()
+{
+    // The last frames are still being read back, into memory released below.
+    const auto isPending = [](const auto& readback) { return !readback->path.empty(); };
+    while (std::any_of(m_readbacks.begin(), m_readbacks.end(), isPending))
+        saveCompletedReadbacks(bgfx_frame(false));
+
+    for (const auto& readback : m_readbacks)
+        bgfx_destroy_texture(readback->texture);
+    m_readbacks.clear();
+
+    if (m_offscreenTarget.isValid())
+        bgfx_destroy_frame_buffer(m_offscreenTarget.frameBuffer);
+    m_offscreenTarget = {};
 }
 
 std::unique_ptr<sofa::helper::visual::DrawTool> RenderBackendBGFX::makeDrawTool()
@@ -296,6 +421,11 @@ void RenderBackendBGFX::resetSwapChain(uint32_t width, uint32_t height)
 {
     if (!m_initialized)
         return;
+    if (m_headless) // no swap chain
+    {
+        createOffscreenTarget(width, height);
+        return;
+    }
     m_swapChain.width = width;
     m_swapChain.height = height;
     m_swapChain.flags = m_reset & kSwapChainFlags;

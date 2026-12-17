@@ -148,14 +148,26 @@ bool SofaGLFWBaseGUI::init(int nbMSAASamples)
     // Wayland is not fully supported in GLFW
     // this will force using X11 on wayland (XWayland)
 #if defined(SOFAGLFW_USEX11_INTERNAL)
-    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+    int platform = GLFW_PLATFORM_X11;
+#else
+    int platform = GLFW_ANY_PLATFORM;
 #endif
+
+    // Resolve the rendering backend at runtime.
+    auto& factory = render::RenderBackendFactory::getInstance();
+    m_renderAPI = factory.resolve(m_preferredRenderAPI);
+
+    // Offscreen, bgfx needs no window: GLFW's null platform provides one without any
+    // display, and RenderBackendBGFX renders into a frame buffer. OpenGL needs the
+    // context of a real window, created hidden.
+    if (m_bOffscreen && m_renderAPI == render::RenderAPI::BGFX)
+        platform = GLFW_PLATFORM_NULL;
+
+    // the hint is sticky, hence always set explicitly
+    glfwInitHint(GLFW_PLATFORM, platform);
 
     if (glfwInit() == GLFW_TRUE)
     {
-        // Resolve and create the rendering backend at runtime.
-        auto& factory = render::RenderBackendFactory::getInstance();
-        m_renderAPI = factory.resolve(m_preferredRenderAPI);
         m_backend = factory.createBackend(m_renderAPI);
 
         if (!m_backend)
