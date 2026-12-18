@@ -141,21 +141,24 @@ namespace windows
                         [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
                     }
 
-                    // Look of the debug drawing (collision models, force fields...), when
-                    // the rendering backend offers several.
-                    const std::vector<std::string> debugStyles = baseGUI->debugDrawStyles();
-                    if (!debugStyles.empty())
+                    // Rendering styles of the debug drawing (collision models, force
+                    // fields...) and of the visual models, when the backend offers several.
+                    auto styleCombo = [&](sofaglfw::render::RenderStyleScope scope, const char* label,
+                                          const char* iniKey, const char* tooltip)
                     {
-                        const std::string currentStyle = baseGUI->getDebugDrawStyle();
-                        if (ImGui::BeginCombo("Debug rendering", currentStyle.c_str()))
+                        const std::vector<std::string> styles = baseGUI->renderStyles(scope);
+                        if (styles.empty())
+                            return;
+                        const std::string currentStyle = baseGUI->getRenderStyle(scope);
+                        if (ImGui::BeginCombo(label, currentStyle.c_str()))
                         {
-                            for (const std::string& style : debugStyles)
+                            for (const std::string& style : styles)
                             {
                                 const bool isSelected = style == currentStyle;
                                 if (ImGui::Selectable(style.c_str(), isSelected) && !isSelected)
                                 {
-                                    baseGUI->setDebugDrawStyle(style);
-                                    ini.SetValue("Rendering", "debugDrawStyle", style.c_str());
+                                    baseGUI->setRenderStyle(scope, style);
+                                    ini.SetValue("Rendering", iniKey, style.c_str());
                                     [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
                                 }
                                 if (isSelected)
@@ -163,9 +166,14 @@ namespace windows
                             }
                             ImGui::EndCombo();
                         }
-                        ImGui::SetItemTooltip("Studio: soft lighting, outlined elements and round points.\n"
-                                              "Classic: the headlight of the visual models.");
-                    }
+                        ImGui::SetItemTooltip("%s", tooltip);
+                    };
+                    styleCombo(sofaglfw::render::RenderStyleScope::Debug, "Debug rendering", "debugDrawStyle",
+                               "Studio: soft lighting, outlined elements and round points.\n"
+                               "Classic: a headlight, square points.");
+                    styleCombo(sofaglfw::render::RenderStyleScope::Visual, "Visual rendering", "visualStyle",
+                               "Studio: physically based materials under key and fill lights.\n"
+                               "Classic: a headlight with Phong highlights.");
                 }
 
             }

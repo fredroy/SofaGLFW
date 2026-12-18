@@ -468,35 +468,45 @@ int RenderBackendBGFX::getMsaa() const
 
 namespace
 {
-using DebugStyle = bgfxplugin::DrawToolBGFX::Style;
-constexpr std::pair<DebugStyle, const char*> kDebugStyles[] = {
-    { DebugStyle::Studio, "Studio" },
-    { DebugStyle::Classic, "Classic" },
+using Style = bgfxplugin::DrawToolBGFX::Style;
+constexpr std::pair<Style, const char*> kStyles[] = {
+    { Style::Studio, "Studio" },
+    { Style::Classic, "Classic" },
 };
 } // namespace
 
-std::vector<std::string> RenderBackendBGFX::debugDrawStyles() const
+std::vector<std::string> RenderBackendBGFX::renderStyles(RenderStyleScope /*scope*/) const
 {
     std::vector<std::string> names;
-    for (const auto& [style, name] : kDebugStyles)
+    for (const auto& [style, name] : kStyles)
         names.emplace_back(name);
     return names;
 }
 
-void RenderBackendBGFX::setDebugDrawStyle(sofa::helper::visual::DrawTool& drawTool, const std::string& style)
+void RenderBackendBGFX::setRenderStyle(sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope,
+                                       const std::string& style)
 {
     auto* tool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(&drawTool);
-    for (const auto& [value, name] : kDebugStyles)
-        if (tool && style == name)
+    for (const auto& [value, name] : kStyles)
+    {
+        if (!tool || style != name)
+            continue;
+        if (scope == RenderStyleScope::Debug)
             tool->setStyle(value);
+        else
+            tool->setVisualModelStyle(value);
+    }
 }
 
-std::string RenderBackendBGFX::getDebugDrawStyle(const sofa::helper::visual::DrawTool& drawTool) const
+std::string RenderBackendBGFX::getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const
 {
     if (const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool))
-        for (const auto& [value, name] : kDebugStyles)
-            if (tool->getStyle() == value)
+    {
+        const auto current = scope == RenderStyleScope::Debug ? tool->getStyle() : tool->getVisualModelStyle();
+        for (const auto& [value, name] : kStyles)
+            if (current == value)
                 return name;
+    }
     return {};
 }
 

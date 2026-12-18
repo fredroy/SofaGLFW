@@ -31,6 +31,7 @@
 
 #include <SofaGLFW/SofaGLFWMouseManager.h>
 #include <SofaGLFW/render/RenderAPI.h>
+#include <SofaGLFW/render/RenderTypes.h>
 
 struct GLFWwindow;
 struct GLFWmonitor;
@@ -186,11 +187,11 @@ public:
     void setMsaa(int level);
     int getMsaa() const;
 
-    /// Looks of the debug drawing the backend offers (IRenderBackend::debugDrawStyles),
-    /// and the current one.
-    std::vector<std::string> debugDrawStyles() const;
-    void setDebugDrawStyle(const std::string& style);
-    std::string getDebugDrawStyle() const;
+    /// Rendering styles the backend offers for the debug drawing or the visual models
+    /// (IRenderBackend::renderStyles), and the current ones.
+    std::vector<std::string> renderStyles(render::RenderStyleScope scope) const;
+    void setRenderStyle(render::RenderStyleScope scope, const std::string& style);
+    std::string getRenderStyle(render::RenderStyleScope scope) const;
 
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.

@@ -434,7 +434,9 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
         m_backend->setMsaa(renderCfg.msaa);
         m_backend->setVsync(renderCfg.vsync);
         if (!renderCfg.debugDrawStyle.empty())
-            setDebugDrawStyle(renderCfg.debugDrawStyle);
+            setRenderStyle(render::RenderStyleScope::Debug, renderCfg.debugDrawStyle);
+        if (!renderCfg.visualStyle.empty())
+            setRenderStyle(render::RenderStyleScope::Visual, renderCfg.visualStyle);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1307,20 +1309,20 @@ int SofaGLFWBaseGUI::getMsaa() const
     return m_backend ? m_backend->getMsaa() : 0;
 }
 
-std::vector<std::string> SofaGLFWBaseGUI::debugDrawStyles() const
+std::vector<std::string> SofaGLFWBaseGUI::renderStyles(render::RenderStyleScope scope) const
 {
-    return m_backend && m_drawTool ? m_backend->debugDrawStyles() : std::vector<std::string>{};
+    return m_backend && m_drawTool ? m_backend->renderStyles(scope) : std::vector<std::string>{};
 }
 
-void SofaGLFWBaseGUI::setDebugDrawStyle(const std::string& style)
+void SofaGLFWBaseGUI::setRenderStyle(render::RenderStyleScope scope, const std::string& style)
 {
     if (m_backend && m_drawTool)
-        m_backend->setDebugDrawStyle(*m_drawTool, style);
+        m_backend->setRenderStyle(*m_drawTool, scope, style);
 }
 
-std::string SofaGLFWBaseGUI::getDebugDrawStyle() const
+std::string SofaGLFWBaseGUI::getRenderStyle(render::RenderStyleScope scope) const
 {
-    return m_backend && m_drawTool ? m_backend->getDebugDrawStyle(*m_drawTool) : std::string{};
+    return m_backend && m_drawTool ? m_backend->getRenderStyle(*m_drawTool, scope) : std::string{};
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
