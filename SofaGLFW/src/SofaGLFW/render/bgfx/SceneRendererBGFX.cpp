@@ -173,20 +173,34 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
 
     auto* drawTool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(vparams->drawTool());
 
-    // Ambient occlusion of the visual models in the Studio style: their pre-pass, occlusion
-    // and blur views run between the background and the scene, which samples the result.
-    const bool occlusion = drawTool && drawTool->isAmbientOcclusionEnabled()
-                           && drawTool->getVisualModelStyle() == bgfxplugin::DrawToolBGFX::Style::Studio
+    // Ambient occlusion and shadows of the visual models in the Studio style: the shadow map,
+    // pre-pass, occlusion and blur views run between the background and the scene, which
+    // samples the result.
+    const bool studio = drawTool && drawTool->getVisualModelStyle() == bgfxplugin::DrawToolBGFX::Style::Studio;
+    const bool occlusionWanted = studio && drawTool->isAmbientOcclusionEnabled();
+    const auto& bbox = vparams->sceneBBox();
+    const bool shadowsWanted = studio && drawTool->areShadowsEnabled() && bbox.isValid();
+    const bool occlusion = (occlusionWanted || shadowsWanted)
                            && m_ambientOcclusion.begin(kViewOcclusionPrepass, width, height, view, proj);
+    bool shadows = false;
+    if (occlusion && shadowsWanted)
+    {
+        const float boxMin[3] = { float(bbox.minBBox()[0]), float(bbox.minBBox()[1]), float(bbox.minBBox()[2]) };
+        const float boxMax[3] = { float(bbox.maxBBox()[0]), float(bbox.maxBBox()[1]), float(bbox.maxBBox()[2]) };
+        shadows = m_shadowMap.begin(kViewShadowMap, view, boxMin, boxMax);
+    }
     if (drawTool)
+    {
         drawTool->bindAmbientOcclusion(occlusion ? kViewOcclusionPrepass : UINT16_MAX,
                                        occlusion ? m_ambientOcclusion.texture() : bgfx_texture_handle_t{ UINT16_MAX });
+        drawTool->bindShadowMap(shadows ? kViewShadowMap : UINT16_MAX);
+    }
     if (occlusion)
     {
-        uint16_t viewOrder[kViewOcclusionBlur + 1];
+        uint16_t viewOrder[kViewShadowMap + 1];
         uint16_t n = 0;
         viewOrder[n++] = kViewBackground;
-        for (const uint16_t v : { kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur })
+        for (const uint16_t v : { kViewShadowMap, kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur })
             viewOrder[n++] = v;
         for (uint16_t v = kViewScene; v <= kSceneViewCount; ++v) // the scene views, then the blit
             viewOrder[n++] = v;
@@ -226,7 +240,8 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
 
     // Not when no model drew in the pre-pass (none in the Studio style, all translucent...).
     if (occlusion && drawTool->getAmbientOcclusionDraws() > 0)
-        m_ambientOcclusion.resolve(kViewOcclusion, kViewOcclusionBlur);
+        m_ambientOcclusion.resolve(kViewOcclusion, kViewOcclusionBlur, occlusionWanted,
+                                   shadows && drawTool->getShadowMapDraws() > 0 ? &m_shadowMap : nullptr);
 }
 
 namespace

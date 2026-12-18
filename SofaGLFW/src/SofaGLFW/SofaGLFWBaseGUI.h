@@ -199,6 +199,12 @@ public:
     void setAmbientOcclusionEnabled(bool enabled);
     bool isAmbientOcclusionEnabled() const;
 
+    /// Styles of the visual models with shadows (IRenderBackend::shadowStyles), and whether
+    /// they are on.
+    std::vector<std::string> shadowStyles() const;
+    void setShadowsEnabled(bool enabled);
+    bool areShadowsEnabled() const;
+
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.
     void applySceneBackground();

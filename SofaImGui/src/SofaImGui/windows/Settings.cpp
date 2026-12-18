@@ -176,31 +176,41 @@ namespace windows
                                "Studio: physically based materials under key and fill lights.\n"
                                "Classic: a headlight with Phong highlights.");
 
-                    // Ambient occlusion of the visual models, in the styles that have one.
-                    const std::vector<std::string> occlusionStyles = baseGUI->ambientOcclusionStyles();
-                    if (!occlusionStyles.empty())
+                    // Effects on the visual models, in the styles that have them (@p effectStyles):
+                    // a checkbox, disabled in the other styles, saved under @p iniKey.
+                    const std::string visualStyle = baseGUI->getRenderStyle(sofaglfw::render::RenderStyleScope::Visual);
+                    auto effectCheckbox = [&](const char* label, const char* iniKey,
+                                              const std::vector<std::string>& effectStyles, bool enabled,
+                                              const auto& setEnabled, const char* tooltip)
                     {
-                        const std::string visualStyle = baseGUI->getRenderStyle(sofaglfw::render::RenderStyleScope::Visual);
-                        const bool applies = std::find(occlusionStyles.begin(), occlusionStyles.end(), visualStyle)
-                                             != occlusionStyles.end();
-                        bool occlusion = baseGUI->isAmbientOcclusionEnabled();
+                        if (effectStyles.empty())
+                            return;
+                        const bool applies = std::find(effectStyles.begin(), effectStyles.end(), visualStyle)
+                                             != effectStyles.end();
                         ImGui::BeginDisabled(!applies);
-                        if (ImGui::Checkbox("Ambient occlusion", &occlusion))
+                        if (ImGui::Checkbox(label, &enabled))
                         {
-                            baseGUI->setAmbientOcclusionEnabled(occlusion);
-                            ini.SetBoolValue("Rendering", "ambientOcclusion", occlusion);
+                            setEnabled(enabled);
+                            ini.SetBoolValue("Rendering", iniKey, enabled);
                             [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
                         }
                         ImGui::EndDisabled();
                         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
                         {
                             std::string styles;
-                            for (const std::string& style : occlusionStyles)
+                            for (const std::string& style : effectStyles)
                                 styles += (styles.empty() ? "" : ", ") + style;
-                            ImGui::SetTooltip("Darkens the creases and contacts of the visual models\n"
-                                              "(%s visual rendering).", styles.c_str());
+                            ImGui::SetTooltip("%s\n(%s visual rendering).", tooltip, styles.c_str());
                         }
-                    }
+                    };
+                    effectCheckbox("Ambient occlusion", "ambientOcclusion", baseGUI->ambientOcclusionStyles(),
+                                   baseGUI->isAmbientOcclusionEnabled(),
+                                   [&](bool enabled) { baseGUI->setAmbientOcclusionEnabled(enabled); },
+                                   "Darkens the creases and contacts of the visual models");
+                    effectCheckbox("Shadows", "shadows", baseGUI->shadowStyles(), baseGUI->areShadowsEnabled(),
+                                   [&](bool enabled) { baseGUI->setShadowsEnabled(enabled); },
+                                   "Casts soft shadows of the visual models on each other,\n"
+                                   "from the key light");
                 }
 
             }

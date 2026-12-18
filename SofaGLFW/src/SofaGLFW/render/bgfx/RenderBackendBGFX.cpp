@@ -518,6 +518,23 @@ bool RenderBackendBGFX::isAmbientOcclusionEnabled(const sofa::helper::visual::Dr
     return tool && tool->isAmbientOcclusionEnabled();
 }
 
+std::vector<std::string> RenderBackendBGFX::shadowStyles() const
+{
+    return ambientOcclusionStyles(); // the same passes: the Studio style's
+}
+
+void RenderBackendBGFX::setShadowsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+{
+    if (auto* tool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(&drawTool))
+        tool->setShadowsEnabled(enabled);
+}
+
+bool RenderBackendBGFX::areShadowsEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+{
+    const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool);
+    return tool && tool->areShadowsEnabled();
+}
+
 std::string RenderBackendBGFX::getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const
 {
     if (const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool))

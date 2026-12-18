@@ -25,6 +25,7 @@
 
 #include <bgfx/c99/bgfx.h>
 #include <BGFXPlugin/AmbientOcclusion.h>
+#include <BGFXPlugin/ShadowMap.h>
 #include <BGFXPlugin/Context.h>
 #include <BGFXPlugin/Texture.h>
 
@@ -58,6 +59,9 @@ public:
     static constexpr uint16_t kViewOcclusionPrepass = kSceneViewCount + 1;
     static constexpr uint16_t kViewOcclusion = kSceneViewCount + 2;
     static constexpr uint16_t kViewOcclusionBlur = kSceneViewCount + 3;
+    /// View of the shadow map of the visual models (bgfxplugin::ShadowMap), ordered before the
+    /// occlusion views, which filter it.
+    static constexpr uint16_t kViewShadowMap = kSceneViewCount + 4;
 
     /// Framebuffer pixels per window unit (ImGui's FramebufferScale): the factor from
     /// GLFW/ImGui sizes to render target pixels. 2 on a Retina Mac, but 1 on Windows
@@ -105,6 +109,9 @@ private:
     /// Ambient occlusion of the visual models, in the Studio visual model style, when the
     /// DrawTool has it on (bgfxplugin::DrawToolBGFX::setAmbientOcclusionEnabled).
     bgfxplugin::AmbientOcclusion m_ambientOcclusion;
+    /// Shadows of the visual models from the key light, in the Studio visual model style, when
+    /// the DrawTool has them on (bgfxplugin::DrawToolBGFX::setShadowsEnabled).
+    bgfxplugin::ShadowMap m_shadowMap;
 
     std::map<std::string, Background> m_backgrounds;
     std::string m_currentBackgroundFilename{};

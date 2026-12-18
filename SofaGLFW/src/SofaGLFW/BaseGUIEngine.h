@@ -72,6 +72,9 @@ public:
         /// Ambient occlusion of the visual models (SofaGLFWBaseGUI::setAmbientOcclusionEnabled);
         /// unset: the DrawTool's default.
         std::optional<bool> ambientOcclusion;
+        /// Shadows of the visual models (SofaGLFWBaseGUI::setShadowsEnabled); unset: the
+        /// DrawTool's default.
+        std::optional<bool> shadows;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

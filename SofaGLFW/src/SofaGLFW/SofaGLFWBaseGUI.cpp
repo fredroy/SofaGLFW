@@ -439,6 +439,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
             setRenderStyle(render::RenderStyleScope::Visual, renderCfg.visualStyle);
         if (renderCfg.ambientOcclusion)
             setAmbientOcclusionEnabled(*renderCfg.ambientOcclusion);
+        if (renderCfg.shadows)
+            setShadowsEnabled(*renderCfg.shadows);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1341,6 +1343,22 @@ void SofaGLFWBaseGUI::setAmbientOcclusionEnabled(bool enabled)
 bool SofaGLFWBaseGUI::isAmbientOcclusionEnabled() const
 {
     return m_backend && m_drawTool && m_backend->isAmbientOcclusionEnabled(*m_drawTool);
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::shadowStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->shadowStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setShadowsEnabled(bool enabled)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setShadowsEnabled(*m_drawTool, enabled);
+}
+
+bool SofaGLFWBaseGUI::areShadowsEnabled() const
+{
+    return m_backend && m_drawTool && m_backend->areShadowsEnabled(*m_drawTool);
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)

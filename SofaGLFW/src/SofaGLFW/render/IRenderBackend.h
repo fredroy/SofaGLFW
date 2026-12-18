@@ -151,6 +151,23 @@ public:
         (void)drawTool;
         return false;
     }
+
+    /// Styles of the visual models (renderStyles(RenderStyleScope::Visual)) in which this
+    /// backend casts their soft shadows on each other from the key light; empty when it has
+    /// none.
+    virtual std::vector<std::string> shadowStyles() const { return {}; }
+    /// Shadows of the visual models drawn with @p drawTool, made by makeDrawTool, in the
+    /// styles of shadowStyles().
+    virtual void setShadowsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+    {
+        (void)drawTool;
+        (void)enabled;
+    }
+    virtual bool areShadowsEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return false;
+    }
 };
 
 } // namespace sofaglfw::render

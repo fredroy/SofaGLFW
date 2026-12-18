@@ -78,6 +78,10 @@ public:
     std::vector<std::string> ambientOcclusionStyles() const override;
     void setAmbientOcclusionEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
     bool isAmbientOcclusionEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
+    /// "Studio": DrawToolBGFX::setShadowsEnabled, the shadow map of SceneRendererBGFX.
+    std::vector<std::string> shadowStyles() const override;
+    void setShadowsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
+    bool areShadowsEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
 
 private:
     /// Apply m_reset to the window's current framebuffer size, or to a new size.
