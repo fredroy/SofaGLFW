@@ -47,6 +47,7 @@
 #include <sofa/simulation/SimulationLoop.h>
 #include <sofa/component/visual/VisualStyle.h>
 #include <sofa/component/visual/LineAxis.h>
+#include <sofa/component/setting/BackgroundSetting.h>
 #include <sofa/gui/common/BaseViewer.h>
 #include <sofa/gui/common/BaseGUI.h>
 #include <sofa/gui/common/PickHandler.h>
@@ -588,6 +589,19 @@ void SofaGLFWBaseGUI::setWindowBackgroundImage(const std::string& filename, unsi
     }
 }
 
+void SofaGLFWBaseGUI::setWindowBackgroundGradient(const RGBAColor& top, const RGBAColor& bottom,
+                                                  const std::string& watermarkFileName, unsigned int /* windowID */)
+{
+    if (hasWindow())
+    {
+        s_mapWindows[m_firstWindow]->setBackgroundGradient(top, bottom, watermarkFileName);
+    }
+    else
+    {
+        msg_error("SofaGLFWBaseGUI") << "No window to set the background in";// can happen with runSofa/BaseGUI
+    }
+}
+
 void SofaGLFWBaseGUI::setWindowTitle(GLFWwindow* window, const char* title)
 {
     if(hasWindow())
@@ -786,7 +800,31 @@ void SofaGLFWBaseGUI::initVisual()
         sofaGlfwWindow->centerCamera(this->groot, m_vparams);
     }
 
-    setWindowBackgroundImage("textures/SOFA_logo.bmp", 0);
+    applySceneBackground();
+}
+
+void SofaGLFWBaseGUI::applySceneBackground()
+{
+    // Here rather than only in BaseGUI::configureGUI, which runs before initVisual and not
+    // for the scenes opened afterwards: the default background used to replace the scene's.
+    sofa::component::setting::BackgroundSetting* background = nullptr;
+    if (this->groot)
+        this->groot->get(background, sofa::core::objectmodel::BaseContext::SearchRoot);
+    if (!background)
+        setDefaultBackground();
+    else if (background->d_image.getValue().empty())
+        setWindowBackgroundColor(background->d_color.getValue(), 0);
+    else
+        setWindowBackgroundImage(background->d_image.getFullPath(), 0);
+}
+
+void SofaGLFWBaseGUI::setDefaultBackground()
+{
+    // A gradient as in CAD viewports (Maya's default), lighter at the top.
+    static const RGBAColor top(138 / 255.0f, 158 / 255.0f, 179 / 255.0f, 1.0f);
+    static const RGBAColor bottom(13 / 255.0f, 13 / 255.0f, 13 / 255.0f, 1.0f);
+    m_backgroundID = 0; // the first of the backgrounds that the B key cycles through
+    setWindowBackgroundGradient(top, bottom, "textures/SOFA_logo.bmp", 0);
 }
 
 bool SofaGLFWBaseGUI::setFrameOutputDirectory(const std::string& directory)
@@ -940,7 +978,7 @@ void SofaGLFWBaseGUI::key_callback(GLFWwindow* window, int key, int scancode, in
                 switch (currentGUI->m_backgroundID)
                 {
                     case 0:
-                        currentGUI->setWindowBackgroundImage("textures/SOFA_logo.bmp", 0);
+                        currentGUI->setDefaultBackground();
                         break;
                     case 1:
                         currentGUI->setWindowBackgroundImage("textures/SOFA_logo_white.bmp", 0);
@@ -1040,7 +1078,7 @@ void SofaGLFWBaseGUI::key_callback(GLFWwindow* window, int key, int scancode, in
                 switch (currentGUI->m_backgroundID)
                 {
                     case 0:
-                        currentGUI->setWindowBackgroundImage("textures/SOFA_logo.bmp", 0);
+                        currentGUI->setDefaultBackground();
                         break;
                     case 1:
                         currentGUI->setWindowBackgroundImage("textures/SOFA_logo_white.bmp", 0);

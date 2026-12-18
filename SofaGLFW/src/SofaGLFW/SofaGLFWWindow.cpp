@@ -97,6 +97,13 @@ void SofaGLFWWindow::setBackgroundImage(const std::string& filename)
         m_sceneRenderer->setBackgroundImage(filename);
 }
 
+void SofaGLFWWindow::setBackgroundGradient(const sofa::type::RGBAColor& top, const sofa::type::RGBAColor& bottom,
+                                           const std::string& watermark)
+{
+    if (m_sceneRenderer)
+        m_sceneRenderer->setBackgroundGradient(top, bottom, watermark);
+}
+
 void SofaGLFWWindow::alignCamera(sofaglfw::SofaGLFWBaseGUI* baseGUI, const CameraAlignement& align)
 {
     if (baseGUI)

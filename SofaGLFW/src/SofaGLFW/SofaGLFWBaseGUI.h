@@ -112,6 +112,12 @@ public:
     void switchFullScreen(GLFWwindow* glfwWindow = nullptr, unsigned int screenID = 0);
     void setWindowBackgroundColor(const RGBAColor& newColor, unsigned int windowID = 0);
     void setWindowBackgroundImage(const std::string& imageFileName, unsigned int windowID = 0);
+    void setWindowBackgroundGradient(const RGBAColor& top, const RGBAColor& bottom,
+                                     const std::string& watermarkFileName, unsigned int windowID = 0);
+    /// The background of a scene without BackgroundSetting: a gradient from a blue-gray
+    /// top to a near-black bottom, with the SOFA logos as a watermark (renderers without
+    /// gradients show the SOFA logo tiles).
+    void setDefaultBackground();
     void setWindowTitle(GLFWwindow* window, const char* title);
 
     virtual void screenshot(const std::string& filename, int compression_level = -1) override
@@ -187,6 +193,9 @@ public:
     std::string getDebugDrawStyle() const;
 
 private:
+    /// The scene's BackgroundSetting (image, else color), or the default background.
+    void applySceneBackground();
+
     // GLFW callbacks
     static void error_callback(int error, const char* description);
     static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);

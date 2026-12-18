@@ -29,13 +29,14 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace sofaglfw::render
 {
 
-/// bgfx implementation of ISceneRenderer: the background (color, gradient or image
-/// quad), the scene, its transparent models and DrawToolBGFX's overlays in their own
+/// bgfx implementation of ISceneRenderer: the background (color, image quad, or gradient
+/// quad with an image watermark), the scene, its transparent models and DrawToolBGFX's overlays in their own
 /// views (below), with the camera matrices and the depth-range remap of non-GL
 /// renderers.
 class SOFAGLFW_API SceneRendererBGFX : public ISceneRenderer, public bgfxplugin::GpuResourceOwner
@@ -67,26 +68,41 @@ public:
                    const sofa::type::RGBAColor& background) override;
 
     void setBackgroundImage(const std::string& filename) override;
+    void setBackgroundGradient(const sofa::type::RGBAColor& top, const sofa::type::RGBAColor& bottom,
+                               const std::string& watermark) override;
     void clearBackgroundImage() override;
     void releaseResources() override;
     void releaseGpuResources() override { releaseResources(); }
 
 private:
-    /// The rect is in framebuffer pixels; the scale converts it back to logical pixels
-    /// so the image tiles at one texel per logical pixel.
-    /// The background image quad over a (width, height) render target, in the
-    /// background view; false when there is no image (or program) to draw.
-    bool drawBackgroundImage(uint16_t width, uint16_t height, float xscale, float yscale);
+    /// The background quad (image, or gradient with its watermark) over a (width, height)
+    /// render target, in the background view; false when there is none (or no program)
+    /// to draw. The size is in framebuffer pixels; the scale converts it back to logical
+    /// pixels, so that images tile at one texel per logical pixel.
+    bool drawBackground(uint16_t width, uint16_t height, float xscale, float yscale);
+    /// Load (once) the image @p filename into m_backgrounds; nothing for an empty name.
+    void loadBackground(const std::string& filename);
+    /// Load (once per context) the background programs and their uniforms.
+    void loadBackgroundPrograms();
 
     struct Background
     {
         std::unique_ptr<bgfxplugin::Texture> texture;
     };
+    struct Gradient
+    {
+        sofa::type::RGBAColor top, bottom;
+        std::string watermark; ///< a key of m_backgrounds, or empty
+    };
 
     std::map<std::string, Background> m_backgrounds;
     std::string m_currentBackgroundFilename{};
+    std::optional<Gradient> m_gradient; ///< drawn instead of the image when set
     bgfx_program_handle_t m_bgProgram{UINT16_MAX};
+    bgfx_program_handle_t m_gradientProgram{UINT16_MAX};
     bgfx_uniform_handle_t m_bgTexUniform{UINT16_MAX};
+    bgfx_uniform_handle_t m_watermarkUniform{UINT16_MAX};
+    bgfx_texture_handle_t m_blankTexture{UINT16_MAX}; ///< a black texel: a gradient without watermark
     bool m_bgProgramTried{false}; ///< loaded once per context: a missing shader is not retried every frame
 };
 
