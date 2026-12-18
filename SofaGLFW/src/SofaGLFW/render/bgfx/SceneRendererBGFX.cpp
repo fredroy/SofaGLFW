@@ -39,6 +39,7 @@
 #include <sofa/helper/logging/Messaging.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 
 using namespace sofa;
@@ -90,9 +91,6 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
         (uint32_t(background[2] * 255.0f) <<  8) |
         (uint32_t(background[3] * 255.0f));
 
-    // Ensure views render in order: background(0), scene(1), transparent(2)
-    const uint16_t viewOrder[] = { kViewBackground, kViewScene, kViewTransparent };
-    bgfx_set_view_order(0, 3, viewOrder);
 
     // View 0: clear entire render target + optional background texture
     bgfx_set_view_rect(kViewBackground, 0, 0, width, height, 0.0f, 1.0f);
@@ -130,12 +128,11 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     bgfx_set_view_mode(kViewTransparent, BGFX_VIEW_MODE_DEPTH_DESCENDING);
     float projY5 = 1.0f;
     sofa::type::Vec3 viewDirection(0, 0, -1);
+    float view[16]{};
+    float proj[16]{};
     {
         double viewd[16]{};
-        float view[16]{};
-
         double projd[16]{};
-        float proj[16]{};
 
         camera->getOpenGLModelViewMatrix(viewd);
         camera->getOpenGLProjectionMatrix(projd);
@@ -175,6 +172,31 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     bgfx_touch(kViewScene);
 
     auto* drawTool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(vparams->drawTool());
+
+    // Ambient occlusion of the visual models in the Studio style: their pre-pass, occlusion
+    // and blur views run between the background and the scene, which samples the result.
+    const bool occlusion = drawTool && drawTool->isAmbientOcclusionEnabled()
+                           && drawTool->getVisualModelStyle() == bgfxplugin::DrawToolBGFX::Style::Studio
+                           && m_ambientOcclusion.begin(kViewOcclusionPrepass, width, height, view, proj);
+    if (drawTool)
+        drawTool->bindAmbientOcclusion(occlusion ? kViewOcclusionPrepass : UINT16_MAX,
+                                       occlusion ? m_ambientOcclusion.texture() : bgfx_texture_handle_t{ UINT16_MAX });
+    if (occlusion)
+    {
+        uint16_t viewOrder[kViewOcclusionBlur + 1];
+        uint16_t n = 0;
+        viewOrder[n++] = kViewBackground;
+        for (const uint16_t v : { kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur })
+            viewOrder[n++] = v;
+        for (uint16_t v = kViewScene; v <= kSceneViewCount; ++v) // the scene views, then the blit
+            viewOrder[n++] = v;
+        bgfx_set_view_order(0, n, viewOrder);
+    }
+    else
+    {
+        const uint16_t viewOrder[] = { kViewBackground, kViewScene, kViewTransparent };
+        bgfx_set_view_order(0, 3, viewOrder);
+    }
     if (drawTool)
     {
         // Identity matrix and empty stacks: SOFA may leave them unbalanced, which GL
@@ -201,6 +223,10 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     // this frame's camera, instead of leaking into the next one.
     if (drawTool)
         drawTool->flush();
+
+    // Not when no model drew in the pre-pass (none in the Studio style, all translucent...).
+    if (occlusion && drawTool->getAmbientOcclusionDraws() > 0)
+        m_ambientOcclusion.resolve(kViewOcclusion, kViewOcclusionBlur);
 }
 
 namespace

@@ -24,6 +24,7 @@
 #include <SofaGLFW/render/ISceneRenderer.h>
 
 #include <bgfx/c99/bgfx.h>
+#include <BGFXPlugin/AmbientOcclusion.h>
 #include <BGFXPlugin/Context.h>
 #include <BGFXPlugin/Texture.h>
 
@@ -51,6 +52,12 @@ public:
     static constexpr uint16_t kFirstOverlayView = 3;
     static constexpr uint16_t kOverlayViewCount = 8;
     static constexpr uint16_t kSceneViewCount = kFirstOverlayView + kOverlayViewCount;
+    /// Views of the ambient occlusion of the visual models (bgfxplugin::AmbientOcclusion),
+    /// in targets of their own: after the scene views, which render into the scene target,
+    /// and the view the offscreen mode blits in (kSceneViewCount); ordered before the scene.
+    static constexpr uint16_t kViewOcclusionPrepass = kSceneViewCount + 1;
+    static constexpr uint16_t kViewOcclusion = kSceneViewCount + 2;
+    static constexpr uint16_t kViewOcclusionBlur = kSceneViewCount + 3;
 
     /// Framebuffer pixels per window unit (ImGui's FramebufferScale): the factor from
     /// GLFW/ImGui sizes to render target pixels. 2 on a Retina Mac, but 1 on Windows
@@ -94,6 +101,10 @@ private:
         sofa::type::RGBAColor top, bottom;
         std::string watermark; ///< a key of m_backgrounds, or empty
     };
+
+    /// Ambient occlusion of the visual models, in the Studio visual model style, when the
+    /// DrawTool has it on (bgfxplugin::DrawToolBGFX::setAmbientOcclusionEnabled).
+    bgfxplugin::AmbientOcclusion m_ambientOcclusion;
 
     std::map<std::string, Background> m_backgrounds;
     std::string m_currentBackgroundFilename{};
