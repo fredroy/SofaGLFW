@@ -24,6 +24,13 @@
 namespace sofaglfw::render
 {
 
+/// What a rendering style (IRenderBackend::renderStyles) applies to.
+enum class RenderStyleScope
+{
+    Debug,  ///< the debug drawing: collision models, force fields, behavior models...
+    Visual, ///< the visual models
+};
+
 /// A rectangle in framebuffer pixels. Backend-agnostic (no GL/bgfx types).
 struct ViewportRect
 {

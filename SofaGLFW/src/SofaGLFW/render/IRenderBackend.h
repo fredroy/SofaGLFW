@@ -22,6 +22,7 @@
 #pragma once
 
 #include <SofaGLFW/config.h>
+#include <SofaGLFW/render/RenderTypes.h>
 
 #include <sofa/type/Vec.h>
 
@@ -110,21 +111,27 @@ public:
     virtual void setMsaa(int level) = 0;
     virtual int  getMsaa() const = 0;
 
-    /// Looks the DrawTool of this backend (makeDrawTool) offers for the debug drawing
-    /// (collision models, force fields, behavior models...), its default first; empty
-    /// when it has a single one.
-    virtual std::vector<std::string> debugDrawStyles() const { return {}; }
-    /// Draw the debug geometry of @p drawTool, made by makeDrawTool, in @p style, one
-    /// of debugDrawStyles(); another name is ignored.
-    virtual void setDebugDrawStyle(sofa::helper::visual::DrawTool& drawTool, const std::string& style)
+    /// Rendering styles this backend offers for what @p scope covers (the debug drawing or
+    /// the visual models), its default first; empty when it has a single one.
+    virtual std::vector<std::string> renderStyles(RenderStyleScope scope) const
+    {
+        (void)scope;
+        return {};
+    }
+    /// Draw what @p scope covers with @p drawTool, made by makeDrawTool, in @p style, one
+    /// of renderStyles(scope); another name is ignored.
+    virtual void setRenderStyle(sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope,
+                                const std::string& style)
     {
         (void)drawTool;
+        (void)scope;
         (void)style;
     }
-    /// The look of @p drawTool's debug drawing, one of debugDrawStyles() (empty if none).
-    virtual std::string getDebugDrawStyle(const sofa::helper::visual::DrawTool& drawTool) const
+    /// The style of what @p scope covers in @p drawTool, one of renderStyles(scope) (empty if none).
+    virtual std::string getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const
     {
         (void)drawTool;
+        (void)scope;
         return {};
     }
 };

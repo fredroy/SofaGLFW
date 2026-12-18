@@ -64,9 +64,10 @@ public:
     {
         bool vsync{false};
         int  msaa{0};
-        /// Look of the debug drawing (SofaGLFWBaseGUI::debugDrawStyles); empty: the
-        /// DrawTool's default.
+        /// Rendering styles of the debug drawing and of the visual models
+        /// (SofaGLFWBaseGUI::renderStyles); empty: the DrawTool's default.
         std::string debugDrawStyle;
+        std::string visualStyle;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

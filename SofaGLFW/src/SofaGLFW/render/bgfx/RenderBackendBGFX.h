@@ -68,10 +68,12 @@ public:
     void setMsaa(int level) override;
     int  getMsaa() const override;
 
-    /// "Studio" (CAD-like, the default) and "Classic" (bgfxplugin::DrawToolBGFX::Style).
-    std::vector<std::string> debugDrawStyles() const override;
-    void setDebugDrawStyle(sofa::helper::visual::DrawTool& drawTool, const std::string& style) override;
-    std::string getDebugDrawStyle(const sofa::helper::visual::DrawTool& drawTool) const override;
+    /// "Studio" (the default) and "Classic" (bgfxplugin::DrawToolBGFX::Style), for the debug
+    /// drawing (DrawToolBGFX::setStyle) and for the visual models (setVisualModelStyle).
+    std::vector<std::string> renderStyles(RenderStyleScope scope) const override;
+    void setRenderStyle(sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope,
+                        const std::string& style) override;
+    std::string getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const override;
 
 private:
     /// Apply m_reset to the window's current framebuffer size, or to a new size.
