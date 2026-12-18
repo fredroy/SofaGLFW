@@ -180,6 +180,12 @@ public:
     void setMsaa(int level);
     int getMsaa() const;
 
+    /// Looks of the debug drawing the backend offers (IRenderBackend::debugDrawStyles),
+    /// and the current one.
+    std::vector<std::string> debugDrawStyles() const;
+    void setDebugDrawStyle(const std::string& style);
+    std::string getDebugDrawStyle() const;
+
 private:
     // GLFW callbacks
     static void error_callback(int error, const char* description);

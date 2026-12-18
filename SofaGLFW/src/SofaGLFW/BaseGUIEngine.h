@@ -24,6 +24,7 @@
 #include <sofa/simulation/Node.h>
 
 #include <sofa/type/fwd.h>
+#include <string>
 #include <vector>
 
 struct GLFWwindow;
@@ -63,6 +64,9 @@ public:
     {
         bool vsync{false};
         int  msaa{0};
+        /// Look of the debug drawing (SofaGLFWBaseGUI::debugDrawStyles); empty: the
+        /// DrawTool's default.
+        std::string debugDrawStyle;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)
