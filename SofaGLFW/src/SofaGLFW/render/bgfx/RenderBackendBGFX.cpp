@@ -34,6 +34,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <string>
+#include <utility>
 
 
 #include <sofa/core/ObjectFactory.h>
@@ -463,6 +464,40 @@ int RenderBackendBGFX::getMsaa() const
     if (msaa == BGFX_RESET_MSAA_X4)  return 4;
     if (msaa == BGFX_RESET_MSAA_X2)  return 2;
     return 0;
+}
+
+namespace
+{
+using DebugStyle = bgfxplugin::DrawToolBGFX::Style;
+constexpr std::pair<DebugStyle, const char*> kDebugStyles[] = {
+    { DebugStyle::Studio, "Studio" },
+    { DebugStyle::Classic, "Classic" },
+};
+} // namespace
+
+std::vector<std::string> RenderBackendBGFX::debugDrawStyles() const
+{
+    std::vector<std::string> names;
+    for (const auto& [style, name] : kDebugStyles)
+        names.emplace_back(name);
+    return names;
+}
+
+void RenderBackendBGFX::setDebugDrawStyle(sofa::helper::visual::DrawTool& drawTool, const std::string& style)
+{
+    auto* tool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(&drawTool);
+    for (const auto& [value, name] : kDebugStyles)
+        if (tool && style == name)
+            tool->setStyle(value);
+}
+
+std::string RenderBackendBGFX::getDebugDrawStyle(const sofa::helper::visual::DrawTool& drawTool) const
+{
+    if (const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool))
+        for (const auto& [value, name] : kDebugStyles)
+            if (tool->getStyle() == value)
+                return name;
+    return {};
 }
 
 // Self-register this backend at static-init time.

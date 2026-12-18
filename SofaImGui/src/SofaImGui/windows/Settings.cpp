@@ -140,6 +140,32 @@ namespace windows
                         ini.SetLongValue("Rendering", "msaa", msaaLevels[currentIdx]);
                         [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
                     }
+
+                    // Look of the debug drawing (collision models, force fields...), when
+                    // the rendering backend offers several.
+                    const std::vector<std::string> debugStyles = baseGUI->debugDrawStyles();
+                    if (!debugStyles.empty())
+                    {
+                        const std::string currentStyle = baseGUI->getDebugDrawStyle();
+                        if (ImGui::BeginCombo("Debug rendering", currentStyle.c_str()))
+                        {
+                            for (const std::string& style : debugStyles)
+                            {
+                                const bool isSelected = style == currentStyle;
+                                if (ImGui::Selectable(style.c_str(), isSelected) && !isSelected)
+                                {
+                                    baseGUI->setDebugDrawStyle(style);
+                                    ini.SetValue("Rendering", "debugDrawStyle", style.c_str());
+                                    [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
+                                }
+                                if (isSelected)
+                                    ImGui::SetItemDefaultFocus();
+                            }
+                            ImGui::EndCombo();
+                        }
+                        ImGui::SetItemTooltip("Studio: soft lighting, outlined elements and round points.\n"
+                                              "Classic: the headlight of the visual models.");
+                    }
                 }
 
             }

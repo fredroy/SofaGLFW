@@ -109,6 +109,24 @@ public:
     virtual bool isVsync() const = 0;
     virtual void setMsaa(int level) = 0;
     virtual int  getMsaa() const = 0;
+
+    /// Looks the DrawTool of this backend (makeDrawTool) offers for the debug drawing
+    /// (collision models, force fields, behavior models...), its default first; empty
+    /// when it has a single one.
+    virtual std::vector<std::string> debugDrawStyles() const { return {}; }
+    /// Draw the debug geometry of @p drawTool, made by makeDrawTool, in @p style, one
+    /// of debugDrawStyles(); another name is ignored.
+    virtual void setDebugDrawStyle(sofa::helper::visual::DrawTool& drawTool, const std::string& style)
+    {
+        (void)drawTool;
+        (void)style;
+    }
+    /// The look of @p drawTool's debug drawing, one of debugDrawStyles() (empty if none).
+    virtual std::string getDebugDrawStyle(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return {};
+    }
 };
 
 } // namespace sofaglfw::render

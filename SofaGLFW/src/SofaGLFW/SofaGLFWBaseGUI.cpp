@@ -432,6 +432,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
         const auto renderCfg = m_guiEngine->getInitialRenderConfig();
         m_backend->setMsaa(renderCfg.msaa);
         m_backend->setVsync(renderCfg.vsync);
+        if (!renderCfg.debugDrawStyle.empty())
+            setDebugDrawStyle(renderCfg.debugDrawStyle);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1265,6 +1267,22 @@ void SofaGLFWBaseGUI::setMsaa(int level)
 int SofaGLFWBaseGUI::getMsaa() const
 {
     return m_backend ? m_backend->getMsaa() : 0;
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::debugDrawStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->debugDrawStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setDebugDrawStyle(const std::string& style)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setDebugDrawStyle(*m_drawTool, style);
+}
+
+std::string SofaGLFWBaseGUI::getDebugDrawStyle() const
+{
+    return m_backend && m_drawTool ? m_backend->getDebugDrawStyle(*m_drawTool) : std::string{};
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)

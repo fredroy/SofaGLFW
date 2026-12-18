@@ -246,6 +246,7 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
     {
         cfg.vsync = settings->ini.GetBoolValue("Rendering", "vsync", false);
         cfg.msaa = static_cast<int>(settings->ini.GetLongValue("Rendering", "msaa", 0));
+        cfg.debugDrawStyle = settings->ini.GetValue("Rendering", "debugDrawStyle", "");
     }
     return cfg;
 }
