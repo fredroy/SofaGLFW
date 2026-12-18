@@ -98,7 +98,7 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     bgfx_set_view_rect(kViewBackground, 0, 0, width, height, 0.0f, 1.0f);
     bgfx_set_view_clear(kViewBackground, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, clearColor, 1.0f, 0);
 
-    if (!drawBackgroundImage(width, height, xscale, yscale))
+    if (!drawBackground(width, height, xscale, yscale))
         bgfx_touch(kViewBackground);
 
     // draw the scene
@@ -188,7 +188,9 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
         drawTool->setScreenParams(static_cast<float>(width), static_cast<float>(height), projY5, isOrtho);
         drawTool->setContentScale(yscale);
         drawTool->setViewportOrigin(vpX, vpY);
-        drawTool->setBackgroundColor(background);
+        // What overlays read to contrast their text with (BGFXColorMap): under a gradient,
+        // its top, where they are drawn.
+        drawTool->setBackgroundColor(m_gradient ? m_gradient->top : background);
         drawTool->setOverlayViews(kFirstOverlayView, kOverlayViewCount);
     }
 
@@ -201,65 +203,98 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
         drawTool->flush();
 }
 
+namespace
+{
+/// The watermark of the background gradient (setBackgroundGradient): how much the brightest
+/// parts of its image lighten the gradient, and the image luminances between which the
+/// watermark fades in. Tuned for the SOFA logo tiles, the GUI's watermark: their
+/// checkerboard stays under 0.07, their logo reaches 99/255.
+constexpr float kWatermarkStrength = 0.18f;
+constexpr float kWatermarkFrom = 0.08f;
+constexpr float kWatermarkTo = 99.0f / 255.0f;
+} // namespace
+
+void SceneRendererBGFX::loadBackground(const std::string& filename)
+{
+    if (filename.empty() || m_backgrounds.contains(filename))
+        return;
+
+    std::string tempFilename = filename;
+    if (!sofa::helper::system::DataRepository.findFile(tempFilename))
+        return;
+    const auto backgroundImageFilename = sofa::helper::system::DataRepository.getFile(tempFilename);
+
+    std::string extension = sofa::helper::system::SetDirectory::GetExtension(filename.c_str());
+    std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
+
+    auto* backgroundImage = helper::io::Image::FactoryImage::getInstance()->createObject(extension, backgroundImageFilename);
+    if (!backgroundImage)
+    {
+        msg_warning("SceneRendererBGFX") << "Could not load the file " << filename;
+        return;
+    }
+
+    auto tex = std::make_unique<bgfxplugin::Texture>(backgroundImage, true, true, false);
+    tex->init();
+    if (tex->isValid())
+        m_backgrounds[filename] = Background{ std::move(tex) };
+}
+
 void SceneRendererBGFX::setBackgroundImage(const std::string& filename)
 {
-    if (!m_backgrounds.contains(filename))
-    {
-        std::string tempFilename = filename;
-        if (sofa::helper::system::DataRepository.findFile(tempFilename))
-        {
-            const auto backgroundImageFilename = sofa::helper::system::DataRepository.getFile(tempFilename);
-
-            std::string extension = sofa::helper::system::SetDirectory::GetExtension(filename.c_str());
-            std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
-
-            auto* backgroundImage = helper::io::Image::FactoryImage::getInstance()->createObject(extension, backgroundImageFilename);
-            if (!backgroundImage)
-            {
-                msg_warning("SceneRendererBGFX") << "Could not load the file " << filename;
-                return;
-            }
-
-            auto tex = std::make_unique<bgfxplugin::Texture>(backgroundImage, true, true, false);
-            tex->init();
-            if (tex->isValid())
-            {
-                m_backgrounds[filename] = Background{ std::move(tex) };
-            }
-        }
-    }
+    loadBackground(filename);
     m_currentBackgroundFilename = filename;
+    m_gradient.reset();
+}
+
+void SceneRendererBGFX::setBackgroundGradient(const sofa::type::RGBAColor& top, const sofa::type::RGBAColor& bottom,
+                                              const std::string& watermark)
+{
+    loadBackground(watermark);
+    m_currentBackgroundFilename.clear();
+    m_gradient = Gradient{ top, bottom, watermark };
 }
 
 void SceneRendererBGFX::clearBackgroundImage()
 {
     m_currentBackgroundFilename.clear();
+    m_gradient.reset();
 }
 
-bool SceneRendererBGFX::drawBackgroundImage(uint16_t width, uint16_t height, float xscale, float yscale)
+void SceneRendererBGFX::loadBackgroundPrograms()
 {
-    if (m_currentBackgroundFilename.empty())
-        return false;
+    if (m_bgProgramTried)
+        return;
+    m_bgProgramTried = true;
 
-    if (!m_backgrounds.contains(m_currentBackgroundFilename))
-        return false;
+    // Installed next to this library, else in the build tree.
+    static const int anchor = 0;
+    static const std::string shadersDir = bgfxplugin::findDataDirectory(
+        &anchor, "share/sofa/SofaGLFW/shaders", SOFAGLFW_SHADERS_DIR);
+    m_bgProgram = bgfxplugin::loadProgram("vs_background", "fs_background", shadersDir);
+    m_gradientProgram = bgfxplugin::loadProgram("vs_background", "fs_background_gradient", shadersDir);
+    m_bgTexUniform = bgfx_create_uniform("s_texColor", BGFX_UNIFORM_TYPE_SAMPLER, 1);
+    m_watermarkUniform = bgfx_create_uniform("u_watermark", BGFX_UNIFORM_TYPE_VEC4, 1);
 
-    const auto& background = m_backgrounds[m_currentBackgroundFilename];
-    if (!background.texture || !background.texture->isValid())
-        return false;
+    static constexpr uint32_t kBlack = 0xFF000000;
+    m_blankTexture = bgfx_create_texture_2d(1, 1, false, 1, BGFX_TEXTURE_FORMAT_RGBA8, BGFX_TEXTURE_NONE,
+                                            bgfx_copy(&kBlack, sizeof(kBlack)), 0);
+}
 
-    if (!m_bgProgramTried)
-    {
-        m_bgProgramTried = true;
-        // Installed next to this library, else in the build tree.
-        static const int anchor = 0;
-        static const std::string shadersDir = bgfxplugin::findDataDirectory(
-            &anchor, "share/sofa/SofaGLFW/shaders", SOFAGLFW_SHADERS_DIR);
-        m_bgProgram = bgfxplugin::loadProgram("vs_background", "fs_background", shadersDir);
-        m_bgTexUniform = bgfx_create_uniform("s_texColor", BGFX_UNIFORM_TYPE_SAMPLER, 1);
-    }
+bool SceneRendererBGFX::drawBackground(uint16_t width, uint16_t height, float xscale, float yscale)
+{
+    // The image, or the gradient's watermark.
+    const std::string& filename = m_gradient ? m_gradient->watermark : m_currentBackgroundFilename;
+    const bgfxplugin::Texture* texture = nullptr;
+    if (const auto it = m_backgrounds.find(filename); it != m_backgrounds.end() && it->second.texture
+                                                      && it->second.texture->isValid())
+        texture = it->second.texture.get();
+    if (!texture && !m_gradient)
+        return false; // the clear color
 
-    if (m_bgProgram.idx == UINT16_MAX)
+    loadBackgroundPrograms();
+    const bgfx_program_handle_t program = m_gradient ? m_gradientProgram : m_bgProgram;
+    if (program.idx == UINT16_MAX || (!texture && m_blankTexture.idx == UINT16_MAX))
         return false;
 
     struct PosTexColorVertex
@@ -276,7 +311,7 @@ bool SceneRendererBGFX::drawBackgroundImage(uint16_t width, uint16_t height, flo
 
     float uMax = 1.0f;
     float vMax = 1.0f;
-    if (auto* img = background.texture->getImage())
+    if (auto* img = texture ? texture->getImage() : nullptr)
     {
         const float texW = static_cast<float>(img->getWidth());
         const float texH = static_cast<float>(img->getHeight());
@@ -291,12 +326,17 @@ bool SceneRendererBGFX::drawBackgroundImage(uint16_t width, uint16_t height, flo
         }
     }
 
+    // The image as it is (white vertices), or the gradient from the top to the bottom.
+    auto pack = [](const sofa::type::RGBAColor& c)
+    { return bgfxplugin::packColorRGBA8(float(c[0]), float(c[1]), float(c[2]), 1.0f); };
     constexpr uint32_t white = 0xFFFFFFFF;
+    const uint32_t top = m_gradient ? pack(m_gradient->top) : white;
+    const uint32_t bottom = m_gradient ? pack(m_gradient->bottom) : white;
     const PosTexColorVertex vertices[] = {
-        { x0, y0, 0.0f, vMax, white },
-        { x1, y0, uMax, vMax, white },
-        { x1, y1, uMax, 0.0f, white },
-        { x0, y1, 0.0f, 0.0f, white },
+        { x0, y0, 0.0f, vMax, top },
+        { x1, y0, uMax, vMax, top },
+        { x1, y1, uMax, 0.0f, bottom },
+        { x0, y1, 0.0f, 0.0f, bottom },
     };
     const uint16_t indices[] = { 0, 1, 2, 0, 2, 3 };
 
@@ -325,10 +365,18 @@ bool SceneRendererBGFX::drawBackgroundImage(uint16_t width, uint16_t height, flo
     bgfx_set_transient_vertex_buffer(0, &tvb, 0, 4);
     bgfx_set_transient_index_buffer(&tib, 0, 6);
 
-    background.texture->bind(0, m_bgTexUniform);
+    if (texture)
+        texture->bind(0, m_bgTexUniform);
+    else
+        bgfx_set_texture(0, m_bgTexUniform, m_blankTexture, UINT32_MAX);
+    if (m_gradient)
+    {
+        const float watermark[4] = { kWatermarkStrength, kWatermarkFrom, kWatermarkTo, 0.0f };
+        bgfx_set_uniform(m_watermarkUniform, watermark, 1);
+    }
 
     bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A, 0);
-    bgfx_submit(kViewBackground, m_bgProgram, 0, BGFX_DISCARD_ALL);
+    bgfx_submit(kViewBackground, program, 0, BGFX_DISCARD_ALL);
     return true;
 }
 
@@ -336,25 +384,20 @@ void SceneRendererBGFX::releaseResources()
 {
     // The background textures release their own handle (GpuResourceOwner).
     m_backgrounds.clear();
-    if (!bgfxplugin::context::isAlive())
-    {
-        m_bgProgram.idx = UINT16_MAX;
-        m_bgTexUniform.idx = UINT16_MAX;
-        m_bgProgramTried = false;
-        return;
-    }
     m_bgProgramTried = false;
-
-    if (m_bgProgram.idx != UINT16_MAX)
+    // After a shutdown, bgfx already freed every handle: just forget them.
+    const bool alive = bgfxplugin::context::isAlive();
+    auto release = [alive](auto& handle, auto destroy)
     {
-        bgfx_destroy_program(m_bgProgram);
-        m_bgProgram.idx = UINT16_MAX;
-    }
-    if (m_bgTexUniform.idx != UINT16_MAX)
-    {
-        bgfx_destroy_uniform(m_bgTexUniform);
-        m_bgTexUniform.idx = UINT16_MAX;
-    }
+        if (alive && handle.idx != UINT16_MAX)
+            destroy(handle);
+        handle.idx = UINT16_MAX;
+    };
+    release(m_bgProgram, bgfx_destroy_program);
+    release(m_gradientProgram, bgfx_destroy_program);
+    release(m_bgTexUniform, bgfx_destroy_uniform);
+    release(m_watermarkUniform, bgfx_destroy_uniform);
+    release(m_blankTexture, bgfx_destroy_texture);
 }
 
 } // namespace sofaglfw::render

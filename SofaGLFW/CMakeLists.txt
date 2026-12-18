@@ -138,6 +138,7 @@ if(BGFXPlugin_FOUND)
         SHADERS
             vs_background VERTEX varying_background.def.sc
             fs_background FRAGMENT varying_background.def.sc
+            fs_background_gradient FRAGMENT varying_background.def.sc
     )
     target_compile_definitions(${PROJECT_NAME} PRIVATE SOFAGLFW_SHADERS_DIR="${SOFAGLFW_SHADERS_DIR}")
 endif()

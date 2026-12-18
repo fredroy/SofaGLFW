@@ -69,7 +69,19 @@ public:
     /// Set (and lazily load/cache) the background image by filename.
     virtual void setBackgroundImage(const std::string& filename) = 0;
 
-    /// Clear any background image (a solid color will be used instead).
+    /// A vertical gradient from @p top to @p bottom, with the brightest parts of the image
+    /// @p watermark (optional), tiled as setBackgroundImage tiles it, lightening it as a
+    /// watermark. A renderer without gradients shows the watermark image itself.
+    virtual void setBackgroundGradient(const sofa::type::RGBAColor& top, const sofa::type::RGBAColor& bottom,
+                                       const std::string& watermark)
+    {
+        (void)top;
+        (void)bottom;
+        if (!watermark.empty())
+            setBackgroundImage(watermark);
+    }
+
+    /// Clear any background image or gradient (a solid color will be used instead).
     virtual void clearBackgroundImage() = 0;
 
     /// Release backend GPU resources held by this renderer.

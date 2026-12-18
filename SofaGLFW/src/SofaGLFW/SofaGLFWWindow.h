@@ -61,6 +61,9 @@ public:
     void scrollEvent(double xoffset, double yoffset);
     void setBackgroundColor(const sofa::type::RGBAColor& newColor);
     void setBackgroundImage(const std::string& filename);
+    /// A vertical gradient with an image watermark (render::ISceneRenderer::setBackgroundGradient).
+    void setBackgroundGradient(const sofa::type::RGBAColor& top, const sofa::type::RGBAColor& bottom,
+                               const std::string& watermark);
 
     void setCamera(sofa::component::visual::BaseCamera::SPtr newCamera);
     void centerCamera(sofa::simulation::NodeSPtr node, sofa::core::visual::VisualParams* vparams) const;
