@@ -21,6 +21,7 @@
 ******************************************************************************/
 
 #include <SofaImGui/ImGuiGUIEngine.h>
+#include <algorithm>
 #include <SofaGLFW/SofaGLFWBaseGUI.h>
 #include <sofa/simulation/SceneLoaderFactory.h>
 #include <imgui.h>
@@ -174,6 +175,32 @@ namespace windows
                     styleCombo(sofaglfw::render::RenderStyleScope::Visual, "Visual rendering", "visualStyle",
                                "Studio: physically based materials under key and fill lights.\n"
                                "Classic: a headlight with Phong highlights.");
+
+                    // Ambient occlusion of the visual models, in the styles that have one.
+                    const std::vector<std::string> occlusionStyles = baseGUI->ambientOcclusionStyles();
+                    if (!occlusionStyles.empty())
+                    {
+                        const std::string visualStyle = baseGUI->getRenderStyle(sofaglfw::render::RenderStyleScope::Visual);
+                        const bool applies = std::find(occlusionStyles.begin(), occlusionStyles.end(), visualStyle)
+                                             != occlusionStyles.end();
+                        bool occlusion = baseGUI->isAmbientOcclusionEnabled();
+                        ImGui::BeginDisabled(!applies);
+                        if (ImGui::Checkbox("Ambient occlusion", &occlusion))
+                        {
+                            baseGUI->setAmbientOcclusionEnabled(occlusion);
+                            ini.SetBoolValue("Rendering", "ambientOcclusion", occlusion);
+                            [[maybe_unused]] SI_Error rc = ini.SaveFile(sofaimgui::AppIniFile::getAppIniFile().c_str());
+                        }
+                        ImGui::EndDisabled();
+                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+                        {
+                            std::string styles;
+                            for (const std::string& style : occlusionStyles)
+                                styles += (styles.empty() ? "" : ", ") + style;
+                            ImGui::SetTooltip("Darkens the creases and contacts of the visual models\n"
+                                              "(%s visual rendering).", styles.c_str());
+                        }
+                    }
                 }
 
             }

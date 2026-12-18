@@ -248,6 +248,8 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
         cfg.msaa = static_cast<int>(settings->ini.GetLongValue("Rendering", "msaa", 0));
         cfg.debugDrawStyle = settings->ini.GetValue("Rendering", "debugDrawStyle", "");
         cfg.visualStyle = settings->ini.GetValue("Rendering", "visualStyle", "");
+        if (settings->ini.GetValue("Rendering", "ambientOcclusion", nullptr))
+            cfg.ambientOcclusion = settings->ini.GetBoolValue("Rendering", "ambientOcclusion", true);
     }
     return cfg;
 }

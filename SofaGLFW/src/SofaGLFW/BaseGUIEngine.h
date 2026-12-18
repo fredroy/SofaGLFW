@@ -24,6 +24,7 @@
 #include <sofa/simulation/Node.h>
 
 #include <sofa/type/fwd.h>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,9 @@ public:
         /// (SofaGLFWBaseGUI::renderStyles); empty: the DrawTool's default.
         std::string debugDrawStyle;
         std::string visualStyle;
+        /// Ambient occlusion of the visual models (SofaGLFWBaseGUI::setAmbientOcclusionEnabled);
+        /// unset: the DrawTool's default.
+        std::optional<bool> ambientOcclusion;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

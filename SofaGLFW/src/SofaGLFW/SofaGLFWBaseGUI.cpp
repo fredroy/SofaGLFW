@@ -437,6 +437,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
             setRenderStyle(render::RenderStyleScope::Debug, renderCfg.debugDrawStyle);
         if (!renderCfg.visualStyle.empty())
             setRenderStyle(render::RenderStyleScope::Visual, renderCfg.visualStyle);
+        if (renderCfg.ambientOcclusion)
+            setAmbientOcclusionEnabled(*renderCfg.ambientOcclusion);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1323,6 +1325,22 @@ void SofaGLFWBaseGUI::setRenderStyle(render::RenderStyleScope scope, const std::
 std::string SofaGLFWBaseGUI::getRenderStyle(render::RenderStyleScope scope) const
 {
     return m_backend && m_drawTool ? m_backend->getRenderStyle(*m_drawTool, scope) : std::string{};
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::ambientOcclusionStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->ambientOcclusionStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setAmbientOcclusionEnabled(bool enabled)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setAmbientOcclusionEnabled(*m_drawTool, enabled);
+}
+
+bool SofaGLFWBaseGUI::isAmbientOcclusionEnabled() const
+{
+    return m_backend && m_drawTool && m_backend->isAmbientOcclusionEnabled(*m_drawTool);
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)

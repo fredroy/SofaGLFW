@@ -134,6 +134,23 @@ public:
         (void)scope;
         return {};
     }
+
+    /// Styles of the visual models (renderStyles(RenderStyleScope::Visual)) in which this
+    /// backend darkens their creases and contacts with an ambient occlusion; empty when it
+    /// has none.
+    virtual std::vector<std::string> ambientOcclusionStyles() const { return {}; }
+    /// Ambient occlusion of the visual models drawn with @p drawTool, made by makeDrawTool,
+    /// in the styles of ambientOcclusionStyles().
+    virtual void setAmbientOcclusionEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+    {
+        (void)drawTool;
+        (void)enabled;
+    }
+    virtual bool isAmbientOcclusionEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return false;
+    }
 };
 
 } // namespace sofaglfw::render

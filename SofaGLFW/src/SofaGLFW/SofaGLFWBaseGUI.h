@@ -193,6 +193,12 @@ public:
     void setRenderStyle(render::RenderStyleScope scope, const std::string& style);
     std::string getRenderStyle(render::RenderStyleScope scope) const;
 
+    /// Styles of the visual models with an ambient occlusion
+    /// (IRenderBackend::ambientOcclusionStyles), and whether it is on.
+    std::vector<std::string> ambientOcclusionStyles() const;
+    void setAmbientOcclusionEnabled(bool enabled);
+    bool isAmbientOcclusionEnabled() const;
+
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.
     void applySceneBackground();
