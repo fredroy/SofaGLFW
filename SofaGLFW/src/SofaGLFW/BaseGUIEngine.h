@@ -75,6 +75,9 @@ public:
         /// Shadows of the visual models (SofaGLFWBaseGUI::setShadowsEnabled); unset: the
         /// DrawTool's default.
         std::optional<bool> shadows;
+        /// Studio reflections of the visual models (SofaGLFWBaseGUI::setReflectionsEnabled);
+        /// unset: the DrawTool's default.
+        std::optional<bool> reflections;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

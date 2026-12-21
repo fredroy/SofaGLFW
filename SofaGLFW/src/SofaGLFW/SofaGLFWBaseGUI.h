@@ -205,6 +205,12 @@ public:
     void setShadowsEnabled(bool enabled);
     bool areShadowsEnabled() const;
 
+    /// Styles of the visual models with studio reflections (IRenderBackend::reflectionStyles),
+    /// and whether they are on.
+    std::vector<std::string> reflectionStyles() const;
+    void setReflectionsEnabled(bool enabled);
+    bool areReflectionsEnabled() const;
+
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.
     void applySceneBackground();

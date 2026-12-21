@@ -211,6 +211,11 @@ namespace windows
                                    [&](bool enabled) { baseGUI->setShadowsEnabled(enabled); },
                                    "Casts soft shadows of the visual models on each other,\n"
                                    "from the key light");
+                    effectCheckbox("Reflections", "reflections", baseGUI->reflectionStyles(),
+                                   baseGUI->areReflectionsEnabled(),
+                                   [&](bool enabled) { baseGUI->setReflectionsEnabled(enabled); },
+                                   "Glossy visual models reflect a photo studio,\n"
+                                   "whose softboxes make their highlights");
                 }
 
             }

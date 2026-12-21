@@ -441,6 +441,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
             setAmbientOcclusionEnabled(*renderCfg.ambientOcclusion);
         if (renderCfg.shadows)
             setShadowsEnabled(*renderCfg.shadows);
+        if (renderCfg.reflections)
+            setReflectionsEnabled(*renderCfg.reflections);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1359,6 +1361,22 @@ void SofaGLFWBaseGUI::setShadowsEnabled(bool enabled)
 bool SofaGLFWBaseGUI::areShadowsEnabled() const
 {
     return m_backend && m_drawTool && m_backend->areShadowsEnabled(*m_drawTool);
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::reflectionStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->reflectionStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setReflectionsEnabled(bool enabled)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setReflectionsEnabled(*m_drawTool, enabled);
+}
+
+bool SofaGLFWBaseGUI::areReflectionsEnabled() const
+{
+    return m_backend && m_drawTool && m_backend->areReflectionsEnabled(*m_drawTool);
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)

@@ -168,6 +168,22 @@ public:
         (void)drawTool;
         return false;
     }
+
+    /// Styles of the visual models (renderStyles(RenderStyleScope::Visual)) in which this
+    /// backend makes their glossy surfaces reflect a photo studio; empty when it has none.
+    virtual std::vector<std::string> reflectionStyles() const { return {}; }
+    /// Reflections of the visual models drawn with @p drawTool, made by makeDrawTool, in the
+    /// styles of reflectionStyles().
+    virtual void setReflectionsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+    {
+        (void)drawTool;
+        (void)enabled;
+    }
+    virtual bool areReflectionsEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return false;
+    }
 };
 
 } // namespace sofaglfw::render

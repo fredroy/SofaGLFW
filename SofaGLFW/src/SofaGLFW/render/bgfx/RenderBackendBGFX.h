@@ -82,6 +82,10 @@ public:
     std::vector<std::string> shadowStyles() const override;
     void setShadowsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
     bool areShadowsEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
+    /// "Studio": DrawToolBGFX::setReflectionsEnabled, the studio its Studio PBR reflects.
+    std::vector<std::string> reflectionStyles() const override;
+    void setReflectionsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
+    bool areReflectionsEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
 
 private:
     /// Apply m_reset to the window's current framebuffer size, or to a new size.

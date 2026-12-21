@@ -252,6 +252,8 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
             cfg.ambientOcclusion = settings->ini.GetBoolValue("Rendering", "ambientOcclusion", true);
         if (settings->ini.GetValue("Rendering", "shadows", nullptr))
             cfg.shadows = settings->ini.GetBoolValue("Rendering", "shadows", true);
+        if (settings->ini.GetValue("Rendering", "reflections", nullptr))
+            cfg.reflections = settings->ini.GetBoolValue("Rendering", "reflections", true);
     }
     return cfg;
 }
