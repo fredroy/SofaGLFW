@@ -55,7 +55,8 @@ public:
     static constexpr uint16_t kSceneViewCount = kFirstOverlayView + kOverlayViewCount;
     /// Views of the ambient occlusion of the visual models (bgfxplugin::AmbientOcclusion),
     /// in targets of their own: after the scene views, which render into the scene target,
-    /// and the view the offscreen mode blits in (kSceneViewCount); ordered before the scene.
+    /// and the view the offscreen mode blits in (kSceneViewCount); ordered before the
+    /// background and the scene, which then draw the scene target in one go.
     static constexpr uint16_t kViewOcclusionPrepass = kSceneViewCount + 1;
     static constexpr uint16_t kViewOcclusion = kSceneViewCount + 2;
     static constexpr uint16_t kViewOcclusionBlur = kSceneViewCount + 3;

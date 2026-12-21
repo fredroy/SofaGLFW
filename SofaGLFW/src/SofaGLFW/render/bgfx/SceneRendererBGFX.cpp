@@ -174,8 +174,11 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     auto* drawTool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(vparams->drawTool());
 
     // Ambient occlusion and shadows of the visual models in the Studio style: the shadow map,
-    // pre-pass, occlusion and blur views run between the background and the scene, which
-    // samples the result.
+    // pre-pass, occlusion and blur views run before the scene, which samples the result, and
+    // before the background too, so that the scene target is drawn in one go. Run between
+    // them, they left the window's drawable holding the background alone for the time of these
+    // passes: with vsync off and a few hundred frames per second, the display may still show a
+    // drawable that is drawn again, and the visual models flickered.
     const bool studio = drawTool && drawTool->getVisualModelStyle() == bgfxplugin::DrawToolBGFX::Style::Studio;
     const bool occlusionWanted = studio && drawTool->isAmbientOcclusionEnabled();
     const auto& bbox = vparams->sceneBBox();
@@ -199,9 +202,9 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     {
         uint16_t viewOrder[kViewShadowMap + 1];
         uint16_t n = 0;
-        viewOrder[n++] = kViewBackground;
         for (const uint16_t v : { kViewShadowMap, kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur })
             viewOrder[n++] = v;
+        viewOrder[n++] = kViewBackground;
         for (uint16_t v = kViewScene; v <= kSceneViewCount; ++v) // the scene views, then the blit
             viewOrder[n++] = v;
         bgfx_set_view_order(0, n, viewOrder);
