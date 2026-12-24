@@ -254,6 +254,8 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
             cfg.shadows = settings->ini.GetBoolValue("Rendering", "shadows", true);
         if (settings->ini.GetValue("Rendering", "reflections", nullptr))
             cfg.reflections = settings->ini.GetBoolValue("Rendering", "reflections", true);
+        if (settings->ini.GetValue("Rendering", "lineFade", nullptr))
+            cfg.lineFade = settings->ini.GetBoolValue("Rendering", "lineFade", true);
     }
     return cfg;
 }

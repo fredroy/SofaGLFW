@@ -100,6 +100,7 @@ private:
     struct Background
     {
         std::unique_ptr<bgfxplugin::Texture> texture;
+        sofa::type::RGBAColor meanColor; ///< of the image: lines fade toward it with their depth
     };
     struct Gradient
     {

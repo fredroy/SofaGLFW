@@ -443,6 +443,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
             setShadowsEnabled(*renderCfg.shadows);
         if (renderCfg.reflections)
             setReflectionsEnabled(*renderCfg.reflections);
+        if (renderCfg.lineFade)
+            setLineFadeEnabled(*renderCfg.lineFade);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1377,6 +1379,22 @@ void SofaGLFWBaseGUI::setReflectionsEnabled(bool enabled)
 bool SofaGLFWBaseGUI::areReflectionsEnabled() const
 {
     return m_backend && m_drawTool && m_backend->areReflectionsEnabled(*m_drawTool);
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::lineFadeStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->lineFadeStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setLineFadeEnabled(bool enabled)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setLineFadeEnabled(*m_drawTool, enabled);
+}
+
+bool SofaGLFWBaseGUI::isLineFadeEnabled() const
+{
+    return m_backend && m_drawTool && m_backend->isLineFadeEnabled(*m_drawTool);
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)

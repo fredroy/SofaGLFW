@@ -184,6 +184,23 @@ public:
         (void)drawTool;
         return false;
     }
+
+    /// Styles, of the debug drawing and of the visual models (renderStyles), in which this
+    /// backend fades lines toward the background with their depth (the visual models' in
+    /// wireframe only); empty when it has none.
+    virtual std::vector<std::string> lineFadeStyles() const { return {}; }
+    /// Fade of the lines drawn with @p drawTool, made by makeDrawTool, in the styles of
+    /// lineFadeStyles().
+    virtual void setLineFadeEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+    {
+        (void)drawTool;
+        (void)enabled;
+    }
+    virtual bool isLineFadeEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return false;
+    }
 };
 
 } // namespace sofaglfw::render

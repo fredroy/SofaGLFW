@@ -86,6 +86,10 @@ public:
     std::vector<std::string> reflectionStyles() const override;
     void setReflectionsEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
     bool areReflectionsEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
+    /// "Studio": DrawToolBGFX::setLineFadeEnabled, for the lines and wireframes of its style.
+    std::vector<std::string> lineFadeStyles() const override;
+    void setLineFadeEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled) override;
+    bool isLineFadeEnabled(const sofa::helper::visual::DrawTool& drawTool) const override;
 
 private:
     /// Apply m_reset to the window's current framebuffer size, or to a new size.

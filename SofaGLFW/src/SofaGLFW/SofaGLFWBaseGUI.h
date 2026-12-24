@@ -211,6 +211,12 @@ public:
     void setReflectionsEnabled(bool enabled);
     bool areReflectionsEnabled() const;
 
+    /// Styles of the debug drawing and of the visual models whose lines fade with their depth
+    /// (IRenderBackend::lineFadeStyles), and whether they do.
+    std::vector<std::string> lineFadeStyles() const;
+    void setLineFadeEnabled(bool enabled);
+    bool isLineFadeEnabled() const;
+
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.
     void applySceneBackground();

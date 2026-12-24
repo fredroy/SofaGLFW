@@ -552,6 +552,23 @@ bool RenderBackendBGFX::areReflectionsEnabled(const sofa::helper::visual::DrawTo
     return tool && tool->areReflectionsEnabled();
 }
 
+std::vector<std::string> RenderBackendBGFX::lineFadeStyles() const
+{
+    return ambientOcclusionStyles(); // the Studio style, of the debug drawing and of the visual models
+}
+
+void RenderBackendBGFX::setLineFadeEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+{
+    if (auto* tool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(&drawTool))
+        tool->setLineFadeEnabled(enabled);
+}
+
+bool RenderBackendBGFX::isLineFadeEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+{
+    const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool);
+    return tool && tool->isLineFadeEnabled();
+}
+
 std::string RenderBackendBGFX::getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const
 {
     if (const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool))

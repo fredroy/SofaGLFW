@@ -176,17 +176,20 @@ namespace windows
                                "Studio: physically based materials under key and fill lights.\n"
                                "Classic: a headlight with Phong highlights.");
 
-                    // Effects on the visual models, in the styles that have them (@p effectStyles):
-                    // a checkbox, disabled in the other styles, saved under @p iniKey.
+                    // Effects, in the styles that have them (@p effectStyles): a checkbox, disabled
+                    // when none of the current styles @p current is one of them, saved under
+                    // @p iniKey. @p scope: what these styles are of, for the tooltip.
                     const std::string visualStyle = baseGUI->getRenderStyle(sofaglfw::render::RenderStyleScope::Visual);
+                    const std::string debugStyle = baseGUI->getRenderStyle(sofaglfw::render::RenderStyleScope::Debug);
                     auto effectCheckbox = [&](const char* label, const char* iniKey,
                                               const std::vector<std::string>& effectStyles, bool enabled,
-                                              const auto& setEnabled, const char* tooltip)
+                                              const auto& setEnabled, const char* tooltip,
+                                              const std::vector<std::string>& current, const char* scope)
                     {
                         if (effectStyles.empty())
                             return;
-                        const bool applies = std::find(effectStyles.begin(), effectStyles.end(), visualStyle)
-                                             != effectStyles.end();
+                        const bool applies = std::find_first_of(current.begin(), current.end(),
+                                                                effectStyles.begin(), effectStyles.end()) != current.end();
                         ImGui::BeginDisabled(!applies);
                         if (ImGui::Checkbox(label, &enabled))
                         {
@@ -200,22 +203,31 @@ namespace windows
                             std::string styles;
                             for (const std::string& style : effectStyles)
                                 styles += (styles.empty() ? "" : ", ") + style;
-                            ImGui::SetTooltip("%s\n(%s visual rendering).", tooltip, styles.c_str());
+                            ImGui::SetTooltip("%s\n(%s %s rendering).", tooltip, styles.c_str(), scope);
                         }
                     };
                     effectCheckbox("Ambient occlusion", "ambientOcclusion", baseGUI->ambientOcclusionStyles(),
                                    baseGUI->isAmbientOcclusionEnabled(),
                                    [&](bool enabled) { baseGUI->setAmbientOcclusionEnabled(enabled); },
-                                   "Darkens the creases and contacts of the visual models");
+                                   "Darkens the creases and contacts of the visual models",
+                                   { visualStyle }, "visual");
                     effectCheckbox("Shadows", "shadows", baseGUI->shadowStyles(), baseGUI->areShadowsEnabled(),
                                    [&](bool enabled) { baseGUI->setShadowsEnabled(enabled); },
                                    "Casts soft shadows of the visual models on each other,\n"
-                                   "from the key light");
+                                   "from the key light",
+                                   { visualStyle }, "visual");
                     effectCheckbox("Reflections", "reflections", baseGUI->reflectionStyles(),
                                    baseGUI->areReflectionsEnabled(),
                                    [&](bool enabled) { baseGUI->setReflectionsEnabled(enabled); },
                                    "Glossy visual models reflect a photo studio,\n"
-                                   "whose softboxes make their highlights");
+                                   "whose softboxes make their highlights",
+                                   { visualStyle }, "visual");
+                    effectCheckbox("Fade lines with depth", "lineFade", baseGUI->lineFadeStyles(),
+                                   baseGUI->isLineFadeEnabled(),
+                                   [&](bool enabled) { baseGUI->setLineFadeEnabled(enabled); },
+                                   "The lines and wireframes of each object fade toward the background\n"
+                                   "with their depth, which makes dense ones readable",
+                                   { debugStyle, visualStyle }, "debug or visual");
                 }
 
             }

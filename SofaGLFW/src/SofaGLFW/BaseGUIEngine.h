@@ -78,6 +78,9 @@ public:
         /// Studio reflections of the visual models (SofaGLFWBaseGUI::setReflectionsEnabled);
         /// unset: the DrawTool's default.
         std::optional<bool> reflections;
+        /// Fade of the lines with their depth (SofaGLFWBaseGUI::setLineFadeEnabled); unset:
+        /// the DrawTool's default.
+        std::optional<bool> lineFade;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

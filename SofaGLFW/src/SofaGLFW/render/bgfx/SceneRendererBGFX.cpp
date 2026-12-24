@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 using namespace sofa;
 
@@ -128,12 +129,11 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     bgfx_set_view_mode(kViewTransparent, BGFX_VIEW_MODE_DEPTH_DESCENDING);
     float projY5 = 1.0f;
     sofa::type::Vec3 viewDirection(0, 0, -1);
+    double viewd[16]{};
+    double projd[16]{};
     float view[16]{};
     float proj[16]{};
     {
-        double viewd[16]{};
-        double projd[16]{};
-
         camera->getOpenGLModelViewMatrix(viewd);
         camera->getOpenGLProjectionMatrix(projd);
 
@@ -230,6 +230,11 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
         // What overlays read to contrast their text with (BGFXColorMap): under a gradient,
         // its top, where they are drawn.
         drawTool->setBackgroundColor(m_gradient ? m_gradient->top : background);
+        // Lines fade toward the background with their depth, in the Studio styles.
+        const auto image = m_backgrounds.find(m_currentBackgroundFilename);
+        const sofa::type::RGBAColor plain = !m_gradient && image != m_backgrounds.end() ? image->second.meanColor : background;
+        drawTool->setLineFadeColors(m_gradient ? m_gradient->top : plain, m_gradient ? m_gradient->bottom : plain);
+        drawTool->setCameraMatrices(viewd, projd);
         drawTool->setOverlayViews(kFirstOverlayView, kOverlayViewCount);
     }
 
@@ -256,6 +261,24 @@ namespace
 constexpr float kWatermarkStrength = 0.18f;
 constexpr float kWatermarkFrom = 0.08f;
 constexpr float kWatermarkTo = 99.0f / 255.0f;
+
+/// The mean color of an image of 8-bit texels; black for the other formats.
+sofa::type::RGBAColor meanColorOf(helper::io::Image& image)
+{
+    using helper::io::Image;
+    const auto channels = image.getChannelFormat();
+    const std::size_t count = std::size_t(image.getWidth()) * image.getHeight();
+    if (image.getDataType() != Image::UNORM8 || channels == Image::R || channels == Image::RG
+        || count == 0 || !image.getPixels())
+        return sofa::type::RGBAColor::black();
+    const std::vector<uint8_t> texels = bgfxplugin::Texture::toRGBA8(image.getPixels(), count, channels);
+    double sum[3]{};
+    for (std::size_t i = 0; i < texels.size(); ++i)
+        if (i % 4 < 3)
+            sum[i % 4] += texels[i];
+    const double scale = 1.0 / (255.0 * double(count));
+    return sofa::type::RGBAColor(float(sum[0] * scale), float(sum[1] * scale), float(sum[2] * scale), 1.0f);
+}
 } // namespace
 
 void SceneRendererBGFX::loadBackground(const std::string& filename)
@@ -281,7 +304,7 @@ void SceneRendererBGFX::loadBackground(const std::string& filename)
     auto tex = std::make_unique<bgfxplugin::Texture>(backgroundImage, true, true, false);
     tex->init();
     if (tex->isValid())
-        m_backgrounds[filename] = Background{ std::move(tex) };
+        m_backgrounds[filename] = Background{ std::move(tex), meanColorOf(*backgroundImage) };
 }
 
 void SceneRendererBGFX::setBackgroundImage(const std::string& filename)
