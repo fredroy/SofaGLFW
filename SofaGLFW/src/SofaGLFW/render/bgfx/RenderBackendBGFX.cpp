@@ -569,6 +569,23 @@ bool RenderBackendBGFX::isLineFadeEnabled(const sofa::helper::visual::DrawTool& 
     return tool && tool->isLineFadeEnabled();
 }
 
+std::vector<std::string> RenderBackendBGFX::seeThroughStyles() const
+{
+    return renderStyles(RenderStyleScope::Debug);
+}
+
+void RenderBackendBGFX::setSeeThroughEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+{
+    if (auto* tool = dynamic_cast<bgfxplugin::DrawToolBGFX*>(&drawTool))
+        tool->setSeeThroughEnabled(enabled);
+}
+
+bool RenderBackendBGFX::isSeeThroughEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+{
+    const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool);
+    return tool && tool->isSeeThroughEnabled();
+}
+
 std::string RenderBackendBGFX::getRenderStyle(const sofa::helper::visual::DrawTool& drawTool, RenderStyleScope scope) const
 {
     if (const auto* tool = dynamic_cast<const bgfxplugin::DrawToolBGFX*>(&drawTool))

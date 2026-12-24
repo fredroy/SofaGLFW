@@ -175,10 +175,11 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
 
     // Ambient occlusion and shadows of the visual models in the Studio style: the shadow map,
     // pre-pass, occlusion and blur views run before the scene, which samples the result, and
-    // before the background too, so that the scene target is drawn in one go. Run between
-    // them, they left the window's drawable holding the background alone for the time of these
-    // passes: with vsync off and a few hundred frames per second, the display may still show a
-    // drawable that is drawn again, and the visual models flickered.
+    // before the background too, so that the scene target is drawn in one go; so do the views of
+    // the see-through debug drawing that have targets of their own. Run between those of the
+    // scene target, they left the window's drawable holding the background alone for the time of
+    // these passes: with vsync off and a few hundred frames per second, the display may still
+    // show a drawable that is drawn again, and the visual models flickered.
     const bool studio = drawTool && drawTool->getVisualModelStyle() == bgfxplugin::DrawToolBGFX::Style::Studio;
     const bool occlusionWanted = studio && drawTool->isAmbientOcclusionEnabled();
     const auto& bbox = vparams->sceneBBox();
@@ -198,22 +199,14 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
                                        occlusion ? m_ambientOcclusion.texture() : bgfx_texture_handle_t{ UINT16_MAX });
         drawTool->bindShadowMap(shadows ? kViewShadowMap : UINT16_MAX);
     }
-    if (occlusion)
-    {
-        uint16_t viewOrder[kViewShadowMap + 1];
-        uint16_t n = 0;
-        for (const uint16_t v : { kViewShadowMap, kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur })
-            viewOrder[n++] = v;
-        viewOrder[n++] = kViewBackground;
-        for (uint16_t v = kViewScene; v <= kSceneViewCount; ++v) // the scene views, then the blit
-            viewOrder[n++] = v;
-        bgfx_set_view_order(0, n, viewOrder);
-    }
-    else
-    {
-        const uint16_t viewOrder[] = { kViewBackground, kViewScene, kViewTransparent };
-        bgfx_set_view_order(0, 3, viewOrder);
-    }
+    uint16_t viewOrder[kViewSeeThroughBehind + 1];
+    uint16_t n = 0;
+    for (const uint16_t v : { kViewShadowMap, kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur,
+                              kViewSeeThroughLayer, kViewSeeThroughFront, kViewSeeThroughBehind })
+        viewOrder[n++] = v;
+    for (uint16_t v = kViewBackground; v <= kSceneViewCount; ++v) // the scene views, then the blit
+        viewOrder[n++] = v;
+    bgfx_set_view_order(0, n, viewOrder);
     if (drawTool)
     {
         // Identity matrix and empty stacks: SOFA may leave them unbalanced, which GL
@@ -235,6 +228,9 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
         const sofa::type::RGBAColor plain = !m_gradient && image != m_backgrounds.end() ? image->second.meanColor : background;
         drawTool->setLineFadeColors(m_gradient ? m_gradient->top : plain, m_gradient ? m_gradient->bottom : plain);
         drawTool->setCameraMatrices(viewd, projd);
+        // The debug drawing inside the visual models shows through them.
+        drawTool->beginSeeThrough({ kViewSeeThroughLayer, kViewSeeThroughFront, kViewSeeThroughBehind, kViewSeeThrough },
+                                  view, proj, *vparams);
         drawTool->setOverlayViews(kFirstOverlayView, kOverlayViewCount);
     }
 
@@ -244,7 +240,10 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     // state change; submit what is still pending so it is drawn in this frame, with
     // this frame's camera, instead of leaking into the next one.
     if (drawTool)
+    {
         drawTool->flush();
+        drawTool->endSeeThrough();
+    }
 
     // Not when no model drew in the pre-pass (none in the Studio style, all translucent...).
     if (occlusion && drawTool->getAmbientOcclusionDraws() > 0)

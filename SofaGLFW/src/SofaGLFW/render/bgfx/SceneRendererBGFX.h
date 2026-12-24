@@ -45,12 +45,14 @@ class SOFAGLFW_API SceneRendererBGFX : public ISceneRenderer, public bgfxplugin:
 {
 public:
     /// bgfx views of the scene, all rendered into the scene target, in this order:
-    /// background, scene, transparent models, then the overlays of DrawToolBGFX
+    /// background, scene, debug drawing seen through the opaque models (then the text and all
+    /// that is drawn over the scene), transparent models, then the overlays of DrawToolBGFX
     /// (OglSceneFrame, color map legends...).
     static constexpr uint16_t kViewBackground = 0;
     static constexpr uint16_t kViewScene = 1;
-    static constexpr uint16_t kViewTransparent = 2;
-    static constexpr uint16_t kFirstOverlayView = 3;
+    static constexpr uint16_t kViewSeeThrough = 2;
+    static constexpr uint16_t kViewTransparent = 3;
+    static constexpr uint16_t kFirstOverlayView = 4;
     static constexpr uint16_t kOverlayViewCount = 8;
     static constexpr uint16_t kSceneViewCount = kFirstOverlayView + kOverlayViewCount;
     /// Views of the ambient occlusion of the visual models (bgfxplugin::AmbientOcclusion),
@@ -63,6 +65,11 @@ public:
     /// View of the shadow map of the visual models (bgfxplugin::ShadowMap), ordered before the
     /// occlusion views, which filter it.
     static constexpr uint16_t kViewShadowMap = kSceneViewCount + 4;
+    /// Views of the see-through debug drawing (bgfxplugin::SeeThrough) in targets of its own,
+    /// ordered before the scene views too: its layer, and the visual models around it.
+    static constexpr uint16_t kViewSeeThroughLayer = kSceneViewCount + 5;
+    static constexpr uint16_t kViewSeeThroughFront = kSceneViewCount + 6;
+    static constexpr uint16_t kViewSeeThroughBehind = kSceneViewCount + 7;
 
     /// Framebuffer pixels per window unit (ImGui's FramebufferScale): the factor from
     /// GLFW/ImGui sizes to render target pixels. 2 on a Retina Mac, but 1 on Windows

@@ -228,6 +228,12 @@ namespace windows
                                    "The lines and wireframes of each object fade toward the background\n"
                                    "with their depth, which makes dense ones readable",
                                    { debugStyle, visualStyle }, "debug or visual");
+                    effectCheckbox("See-through debug drawing", "seeThrough", baseGUI->seeThroughStyles(),
+                                   baseGUI->isSeeThroughEnabled(),
+                                   [&](bool enabled) { baseGUI->setSeeThroughEnabled(enabled); },
+                                   "What the opaque visual models hide inside them shows faintly\n"
+                                   "through them: finite elements, springs, collision models",
+                                   { debugStyle }, "debug");
                 }
 
             }

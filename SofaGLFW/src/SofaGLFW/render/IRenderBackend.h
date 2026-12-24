@@ -201,6 +201,22 @@ public:
         (void)drawTool;
         return false;
     }
+
+    /// Styles of the debug drawing (renderStyles) in which this backend shows it, faintly, through
+    /// the opaque visual models it is inside of; empty when it has none.
+    virtual std::vector<std::string> seeThroughStyles() const { return {}; }
+    /// See-through of what is drawn with @p drawTool, made by makeDrawTool, in the styles of
+    /// seeThroughStyles().
+    virtual void setSeeThroughEnabled(sofa::helper::visual::DrawTool& drawTool, bool enabled)
+    {
+        (void)drawTool;
+        (void)enabled;
+    }
+    virtual bool isSeeThroughEnabled(const sofa::helper::visual::DrawTool& drawTool) const
+    {
+        (void)drawTool;
+        return false;
+    }
 };
 
 } // namespace sofaglfw::render

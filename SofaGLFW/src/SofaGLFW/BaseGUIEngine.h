@@ -81,6 +81,9 @@ public:
         /// Fade of the lines with their depth (SofaGLFWBaseGUI::setLineFadeEnabled); unset:
         /// the DrawTool's default.
         std::optional<bool> lineFade;
+        /// Debug drawing seen through the visual models (SofaGLFWBaseGUI::setSeeThroughEnabled);
+        /// unset: the DrawTool's default.
+        std::optional<bool> seeThrough;
     };
     virtual InitialRenderConfig getInitialRenderConfig() const { return {}; }
     virtual void saveNamedScreenshot(SofaGLFWBaseGUI * baseGUI, std::string filename = std::string(""), int compression_level = -1)

@@ -256,6 +256,8 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
             cfg.reflections = settings->ini.GetBoolValue("Rendering", "reflections", true);
         if (settings->ini.GetValue("Rendering", "lineFade", nullptr))
             cfg.lineFade = settings->ini.GetBoolValue("Rendering", "lineFade", true);
+        if (settings->ini.GetValue("Rendering", "seeThrough", nullptr))
+            cfg.seeThrough = settings->ini.GetBoolValue("Rendering", "seeThrough", true);
     }
     return cfg;
 }

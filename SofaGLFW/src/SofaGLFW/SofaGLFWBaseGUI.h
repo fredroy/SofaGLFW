@@ -217,6 +217,12 @@ public:
     void setLineFadeEnabled(bool enabled);
     bool isLineFadeEnabled() const;
 
+    /// Styles of the debug drawing which shows through the visual models it is inside of
+    /// (IRenderBackend::seeThroughStyles), and whether it does.
+    std::vector<std::string> seeThroughStyles() const;
+    void setSeeThroughEnabled(bool enabled);
+    bool isSeeThroughEnabled() const;
+
 private:
     /// The scene's BackgroundSetting (image, else color), or the default background.
     void applySceneBackground();

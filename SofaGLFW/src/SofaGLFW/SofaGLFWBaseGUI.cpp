@@ -445,6 +445,8 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
             setReflectionsEnabled(*renderCfg.reflections);
         if (renderCfg.lineFade)
             setLineFadeEnabled(*renderCfg.lineFade);
+        if (renderCfg.seeThrough)
+            setSeeThroughEnabled(*renderCfg.seeThrough);
 
         if (!m_backend->initEngine(glfwWindow, static_cast<uint32_t>(width), static_cast<uint32_t>(height)))
         {
@@ -1395,6 +1397,22 @@ void SofaGLFWBaseGUI::setLineFadeEnabled(bool enabled)
 bool SofaGLFWBaseGUI::isLineFadeEnabled() const
 {
     return m_backend && m_drawTool && m_backend->isLineFadeEnabled(*m_drawTool);
+}
+
+std::vector<std::string> SofaGLFWBaseGUI::seeThroughStyles() const
+{
+    return m_backend && m_drawTool ? m_backend->seeThroughStyles() : std::vector<std::string>{};
+}
+
+void SofaGLFWBaseGUI::setSeeThroughEnabled(bool enabled)
+{
+    if (m_backend && m_drawTool)
+        m_backend->setSeeThroughEnabled(*m_drawTool, enabled);
+}
+
+bool SofaGLFWBaseGUI::isSeeThroughEnabled() const
+{
+    return m_backend && m_drawTool && m_backend->isSeeThroughEnabled(*m_drawTool);
 }
 
 void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
