@@ -193,13 +193,13 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     {
         const float boxMin[3] = { float(bbox.minBBox()[0]), float(bbox.minBBox()[1]), float(bbox.minBBox()[2]) };
         const float boxMax[3] = { float(bbox.maxBBox()[0]), float(bbox.maxBBox()[1]), float(bbox.maxBBox()[2]) };
-        shadows = m_shadowMap.begin(kViewShadowMap, view, boxMin, boxMax);
+        shadows = m_shadowMap.begin(kViewShadowMap, view, proj, boxMin, boxMax);
     }
     if (drawTool)
     {
         drawTool->bindAmbientOcclusion(occlusion ? kViewOcclusionPrepass : UINT16_MAX,
                                        occlusion ? m_ambientOcclusion.texture() : bgfx_texture_handle_t{ UINT16_MAX });
-        drawTool->bindShadowMap(shadows ? kViewShadowMap : UINT16_MAX);
+        drawTool->bindShadowMap(shadows ? m_shadowMap.sliceView() : UINT16_MAX);
     }
     uint16_t viewOrder[kViewCount];
     uint16_t n = 0;

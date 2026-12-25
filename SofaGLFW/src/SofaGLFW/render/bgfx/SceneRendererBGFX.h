@@ -59,10 +59,10 @@ public:
     /// and the view the offscreen mode blits in (kSceneViewCount); ordered before the
     /// background and the scene, which then draw the scene target in one go.
     ///
-    /// The shadow map of the visual models (bgfxplugin::ShadowMap).
+    /// The shadow map of the visual models (bgfxplugin::ShadowMap): its views, from this one on.
     static constexpr uint16_t kViewShadowMap = kSceneViewCount + 1;
     /// Their ambient occlusion and the shadows, which it filters (bgfxplugin::AmbientOcclusion).
-    static constexpr uint16_t kViewOcclusionPrepass = kViewShadowMap + 1;
+    static constexpr uint16_t kViewOcclusionPrepass = kViewShadowMap + bgfxplugin::ShadowMap::kViews;
     static constexpr uint16_t kViewOcclusionDepths = kViewOcclusionPrepass + 1;
     static constexpr uint16_t kViewOcclusion = kViewOcclusionPrepass + 2;
     static constexpr uint16_t kViewShadows = kViewOcclusionPrepass + 3;
