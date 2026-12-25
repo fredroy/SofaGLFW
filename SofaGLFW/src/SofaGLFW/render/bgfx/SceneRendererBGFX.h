@@ -55,21 +55,24 @@ public:
     static constexpr uint16_t kFirstOverlayView = 4;
     static constexpr uint16_t kOverlayViewCount = 8;
     static constexpr uint16_t kSceneViewCount = kFirstOverlayView + kOverlayViewCount;
-    /// Views of the ambient occlusion of the visual models (bgfxplugin::AmbientOcclusion),
-    /// in targets of their own: after the scene views, which render into the scene target,
+    /// Views in targets of their own: after the scene views, which render into the scene target,
     /// and the view the offscreen mode blits in (kSceneViewCount); ordered before the
     /// background and the scene, which then draw the scene target in one go.
-    static constexpr uint16_t kViewOcclusionPrepass = kSceneViewCount + 1;
-    static constexpr uint16_t kViewOcclusion = kSceneViewCount + 2;
-    static constexpr uint16_t kViewOcclusionBlur = kSceneViewCount + 3;
-    /// View of the shadow map of the visual models (bgfxplugin::ShadowMap), ordered before the
-    /// occlusion views, which filter it.
-    static constexpr uint16_t kViewShadowMap = kSceneViewCount + 4;
-    /// Views of the see-through debug drawing (bgfxplugin::SeeThrough) in targets of its own,
-    /// ordered before the scene views too: its layer, and the visual models around it.
-    static constexpr uint16_t kViewSeeThroughLayer = kSceneViewCount + 5;
-    static constexpr uint16_t kViewSeeThroughFront = kSceneViewCount + 6;
-    static constexpr uint16_t kViewSeeThroughBehind = kSceneViewCount + 7;
+    ///
+    /// The shadow map of the visual models (bgfxplugin::ShadowMap).
+    static constexpr uint16_t kViewShadowMap = kSceneViewCount + 1;
+    /// Their ambient occlusion and the shadows, which it filters (bgfxplugin::AmbientOcclusion).
+    static constexpr uint16_t kViewOcclusionPrepass = kViewShadowMap + 1;
+    static constexpr uint16_t kViewOcclusionDepths = kViewOcclusionPrepass + 1;
+    static constexpr uint16_t kViewOcclusion = kViewOcclusionPrepass + 2;
+    static constexpr uint16_t kViewShadows = kViewOcclusionPrepass + 3;
+    static constexpr uint16_t kViewOcclusionBlur = kViewOcclusionPrepass + 4;
+    /// The see-through debug drawing (bgfxplugin::SeeThrough): its layer, and the visual models
+    /// around it.
+    static constexpr uint16_t kViewSeeThroughLayer = kViewOcclusionBlur + 1;
+    static constexpr uint16_t kViewSeeThroughFront = kViewSeeThroughLayer + 1;
+    static constexpr uint16_t kViewSeeThroughBehind = kViewSeeThroughLayer + 2;
+    static constexpr uint16_t kViewCount = kViewSeeThroughBehind + 1;
 
     /// Framebuffer pixels per window unit (ImGui's FramebufferScale): the factor from
     /// GLFW/ImGui sizes to render target pixels. 2 on a Retina Mac, but 1 on Windows

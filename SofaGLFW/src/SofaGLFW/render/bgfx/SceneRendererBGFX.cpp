@@ -185,7 +185,9 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
     const auto& bbox = vparams->sceneBBox();
     const bool shadowsWanted = studio && drawTool->areShadowsEnabled() && bbox.isValid();
     const bool occlusion = (occlusionWanted || shadowsWanted)
-                           && m_ambientOcclusion.begin(kViewOcclusionPrepass, width, height, view, proj);
+                           && m_ambientOcclusion.begin({ kViewOcclusionPrepass, kViewOcclusionDepths, kViewOcclusion,
+                                                         kViewShadows, kViewOcclusionBlur },
+                                                       width, height, view, proj);
     bool shadows = false;
     if (occlusion && shadowsWanted)
     {
@@ -199,10 +201,9 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
                                        occlusion ? m_ambientOcclusion.texture() : bgfx_texture_handle_t{ UINT16_MAX });
         drawTool->bindShadowMap(shadows ? kViewShadowMap : UINT16_MAX);
     }
-    uint16_t viewOrder[kViewSeeThroughBehind + 1];
+    uint16_t viewOrder[kViewCount];
     uint16_t n = 0;
-    for (const uint16_t v : { kViewShadowMap, kViewOcclusionPrepass, kViewOcclusion, kViewOcclusionBlur,
-                              kViewSeeThroughLayer, kViewSeeThroughFront, kViewSeeThroughBehind })
+    for (uint16_t v = kSceneViewCount + 1; v < kViewCount; ++v) // those in targets of their own
         viewOrder[n++] = v;
     for (uint16_t v = kViewBackground; v <= kSceneViewCount; ++v) // the scene views, then the blit
         viewOrder[n++] = v;
@@ -247,8 +248,7 @@ void SceneRendererBGFX::drawScene(sofa::simulation::Node* groot,
 
     // Not when no model drew in the pre-pass (none in the Studio style, all translucent...).
     if (occlusion && drawTool->getAmbientOcclusionDraws() > 0)
-        m_ambientOcclusion.resolve(kViewOcclusion, kViewOcclusionBlur, occlusionWanted,
-                                   shadows && drawTool->getShadowMapDraws() > 0 ? &m_shadowMap : nullptr);
+        m_ambientOcclusion.resolve(occlusionWanted, shadows && drawTool->getShadowMapDraws() > 0 ? &m_shadowMap : nullptr);
 }
 
 namespace
