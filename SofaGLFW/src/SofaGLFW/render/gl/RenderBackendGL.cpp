@@ -36,6 +36,20 @@
 namespace sofaglfw::render
 {
 
+namespace
+{
+/// Whether glewInit loaded the OpenGL functions. It looks at GLX only afterwards: on native Wayland,
+/// where GLFW creates the contexts with EGL, there is no GLX display, which OpenGL does not need.
+bool loadedOpenGL(GLenum glewStatus)
+{
+#ifdef GLEW_ERROR_NO_GLX_DISPLAY // not defined by old versions of GLEW
+    if (glewStatus == GLEW_ERROR_NO_GLX_DISPLAY)
+        return true;
+#endif
+    return glewStatus == GLEW_OK || glewStatus == GLEW_ERROR_GLX_VERSION_11_ONLY;
+}
+} // namespace
+
 bool RenderBackendGL::initEngine(GLFWwindow* window, uint32_t width, uint32_t height)
 {
     SOFA_UNUSED(width);
@@ -48,9 +62,10 @@ bool RenderBackendGL::initEngine(GLFWwindow* window, uint32_t width, uint32_t he
 
     if (!m_glewInitialized)
     {
-        if (glewInit() != GLEW_OK)
+        if (const GLenum status = glewInit(); !loadedOpenGL(status))
         {
-            msg_error("RenderBackendGL") << "Failed to initialize GLEW.";
+            msg_error("RenderBackendGL") << "Failed to initialize GLEW: "
+                                         << reinterpret_cast<const char*>(glewGetErrorString(status)) << ".";
             return false;
         }
         m_glewInitialized = true;
