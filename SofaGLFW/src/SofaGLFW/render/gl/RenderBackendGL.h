@@ -48,6 +48,7 @@ public:
     void registerVisualModelAliases() override;
 
     bool needsGlfwContext() const override { return true; }
+    bool supportsSeveralWindows() const override { return true; }
     bool supportsVideoCapture() const override { return true; }
 
     void setVsync(bool enabled) override;

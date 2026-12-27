@@ -15,6 +15,7 @@ Integration of GLFW is automatic (automatic fetching and integration with CMake)
 This GUI is launchable with the standard runSofa (with the parameter "-g glfw"), or can be used with a (provided) stand-alone executable `runSofaGLFW` (which needs much less dependencies than runSofa)
 
 Lastly, this GUI was designed to support multiple windows in the same time and multiple simulations. 
+This needs the OpenGL backend: with the bgfx backend, a scene set after the first one (`GUIManager.SetScene`) is shown in the same window.
 
 ### Dependencies
 

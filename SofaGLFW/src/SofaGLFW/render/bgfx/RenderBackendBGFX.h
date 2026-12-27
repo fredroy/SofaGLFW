@@ -60,6 +60,8 @@ public:
     void registerVisualModelAliases() override;
 
     bool needsGlfwContext() const override { return false; }
+    /// The swap chain of bgfx_init is the only one created.
+    bool supportsSeveralWindows() const override { return false; }
     /// bgfx reads textures back asynchronously (a few frames later): not yet wired to video.
     bool supportsVideoCapture() const override { return false; }
 

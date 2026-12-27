@@ -100,6 +100,10 @@ public:
     /// by GLFW; false if the backend manages the surface itself (bgfx).
     virtual bool needsGlfwContext() const = 0;
 
+    /// True if a scene set after the first one (GUIManager::SetScene) opens a second window;
+    /// false if the backend has a single window, which shows the new scene instead (bgfx).
+    virtual bool supportsSeveralWindows() const = 0;
+
     /// True if the frames of this backend can be read back synchronously, as video
     /// recording needs (IVideoRecorder receives one frame per rendered frame).
     virtual bool supportsVideoCapture() const = 0;

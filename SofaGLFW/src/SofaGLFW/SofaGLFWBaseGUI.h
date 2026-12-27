@@ -66,6 +66,8 @@ public:
     void setSimulationIsRunning(bool running);
     bool simulationIsRunning() const;
 
+    /// Opens a window for the scene given to setSimulation. For a scene set after the first one, a
+    /// backend with a single window (bgfx) shows it in this window instead of opening another.
     bool createWindow(int width, int height, const char* title, bool fullscreenAtStartup = false);
     void destroyWindow();
 

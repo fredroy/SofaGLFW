@@ -333,7 +333,11 @@ void SofaGLFWBaseGUI::setWindowIcon(GLFWwindow* glfwWindow)
 
 bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, bool fullscreenAtStartup)
 {
-    m_guiEngine->init();
+    // The window of a backend that has only one shows the scenes set after the first one too: its
+    // renderer and its GUI engine go on.
+    const bool reuseWindow = s_mapWindows.contains(m_firstWindow) && !m_backend->supportsSeveralWindows();
+    if (!reuseWindow)
+        m_guiEngine->init();
 
     if (this->groot == nullptr)
     {
@@ -351,7 +355,18 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
                                         "which the bgfx rendering backend cannot run: no window is opened. "
                                         "Create the GUI before loading the scene, or use the OpenGL backend "
                                         "(SOFA_RENDER_API=opengl).";
+        if (reuseWindow)
+            this->groot = nullptr; // nor drawn in the window of the previous scene
         return false;
+    }
+
+    if (reuseWindow)
+    {
+        msg_info("SofaGLFWBaseGUI") << "The " << render::toString(m_renderAPI)
+                                    << " rendering backend has a single window: it shows the new scene.";
+        changeCamera(this->currentCamera);
+        setWindowTitle(m_firstWindow, title);
+        return true;
     }
 
     // the hint is sticky, hence always set explicitly
