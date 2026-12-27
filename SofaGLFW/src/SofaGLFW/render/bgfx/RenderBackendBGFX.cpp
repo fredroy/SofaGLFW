@@ -444,15 +444,13 @@ void RenderBackendBGFX::setVsync(bool enabled)
 
 void RenderBackendBGFX::setMsaa(int level)
 {
+    // The highest level of bgfx up to the one asked for (any number, with --msaa_samples).
     m_reset &= ~BGFX_RESET_MSAA_MASK;
-    switch (level)
-    {
-    case 2:  m_reset |= BGFX_RESET_MSAA_X2;  break;
-    case 4:  m_reset |= BGFX_RESET_MSAA_X4;  break;
-    case 8:  m_reset |= BGFX_RESET_MSAA_X8;  break;
-    case 16: m_reset |= BGFX_RESET_MSAA_X16; break;
-    default: break;
-    }
+    m_reset |= level >= 16 ? BGFX_RESET_MSAA_X16
+             : level >= 8  ? BGFX_RESET_MSAA_X8
+             : level >= 4  ? BGFX_RESET_MSAA_X4
+             : level >= 2  ? BGFX_RESET_MSAA_X2
+                           : BGFX_RESET_NONE;
     applyReset();
 }
 

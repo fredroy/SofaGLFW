@@ -64,7 +64,9 @@ public:
     struct InitialRenderConfig
     {
         bool vsync{false};
-        int  msaa{0};
+        /// Samples of the multisample anti-aliasing (SofaGLFWBaseGUI::setMsaa); unset: those given
+        /// to SofaGLFWBaseGUI::init.
+        std::optional<int> msaa;
         /// Rendering styles of the debug drawing and of the visual models
         /// (SofaGLFWBaseGUI::renderStyles); empty: the DrawTool's default.
         std::string debugDrawStyle;

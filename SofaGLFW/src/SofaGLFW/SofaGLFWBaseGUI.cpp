@@ -178,12 +178,14 @@ bool SofaGLFWBaseGUI::init(int nbMSAASamples)
         }
         msg_info("SofaGLFWBaseGUI") << "Using " << render::toString(m_renderAPI) << " rendering backend.";
 
+        // defined samples for MSAA (min = 0, max = 32)
+        m_nbMSAASamples = std::clamp(nbMSAASamples, 0, 32);
+
         // GLFW window/context hints depend on the backend: bgfx manages the
         // surface itself (GLFW_NO_API), OpenGL needs a GLFW-created context.
         if (m_backend->needsGlfwContext())
         {
-            // defined samples for MSAA (min = 0, max = 32)
-            glfwWindowHint(GLFW_SAMPLES, std::clamp(nbMSAASamples, 0, 32));
+            glfwWindowHint(GLFW_SAMPLES, m_nbMSAASamples);
         }
         else
         {
@@ -446,7 +448,7 @@ bool SofaGLFWBaseGUI::createWindow(int width, int height, const char* title, boo
         // flags (applyReset() early-returns until initialized), so initEngine picks
         // up the correct state from frame 0.
         const auto renderCfg = m_guiEngine->getInitialRenderConfig();
-        m_backend->setMsaa(renderCfg.msaa);
+        m_backend->setMsaa(renderCfg.msaa.value_or(m_nbMSAASamples));
         m_backend->setVsync(renderCfg.vsync);
         if (!renderCfg.debugDrawStyle.empty())
             setRenderStyle(render::RenderStyleScope::Debug, renderCfg.debugDrawStyle);

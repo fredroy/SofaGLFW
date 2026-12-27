@@ -73,6 +73,7 @@ Using the SHIFT + CTRL keys, you will trigger events on key pressed/released.
 * `-s` or `--fullscreen`: set full screen at startup. False by default.
 * `-l` or `--load`: load given plugins as a comma-separated list. Example: -l SofaPython3
 * `-m` or `--msaa_samples`: set the number of samples for multisample anti-aliasing (MSAA). 0 by default.
+  With the bgfx backend, 2, 4, 8 or 16 (another number is rounded down), as far as the GPU supports them.
 * `-n` or `--nb_iterations`: set the number of iterations to run (batch mode). 0 (unlimited) by default.
 * `--hideProgressBar`: hide the progress bar shown during a bounded run. False by default.
 * `--offscreen`: render offscreen. No window is shown, but the graphics functions are still called. False by default.

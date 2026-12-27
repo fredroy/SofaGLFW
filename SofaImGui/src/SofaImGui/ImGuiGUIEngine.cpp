@@ -241,7 +241,8 @@ sofaglfw::BaseGUIEngine::InitialRenderConfig ImGuiGUIEngine::getInitialRenderCon
     if (settings)
     {
         cfg.vsync = settings->ini.GetBoolValue("Rendering", "vsync", false);
-        cfg.msaa = static_cast<int>(settings->ini.GetLongValue("Rendering", "msaa", 0));
+        if (settings->ini.GetValue("Rendering", "msaa", nullptr))
+            cfg.msaa = static_cast<int>(settings->ini.GetLongValue("Rendering", "msaa", 0));
         cfg.debugDrawStyle = settings->ini.GetValue("Rendering", "debugDrawStyle", "");
         cfg.visualStyle = settings->ini.GetValue("Rendering", "visualStyle", "");
         if (settings->ini.GetValue("Rendering", "ambientOcclusion", nullptr))

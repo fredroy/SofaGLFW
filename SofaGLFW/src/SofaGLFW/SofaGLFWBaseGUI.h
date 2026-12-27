@@ -60,6 +60,7 @@ public:
 
     virtual ~SofaGLFWBaseGUI();
 
+    /// @p nbMSAASamples: samples of the multisample anti-aliasing, unless the settings of the GUI engine choose them
     bool init(int nbMSAASamples = 0);
     void setErrorCallback() const;
     void setSimulation(sofa::simulation::NodeSPtr groot, const std::string& filename = std::string());
@@ -281,6 +282,7 @@ private:
     render::RenderAPI m_renderAPI{ render::RenderAPI::Auto };
     render::RenderAPI m_preferredRenderAPI{ render::RenderAPI::Auto };
     std::unique_ptr<render::IRenderBackend> m_backend;
+    int m_nbMSAASamples{ 0 };
 
     bool m_bVideoRecording {false};
     std::unique_ptr<render::IVideoRecorder> m_videoRecorder;
