@@ -370,7 +370,8 @@ void RenderBackendBGFX::registerVisualModelAliases()
     auto& pluginManager = PluginManager::getInstance();
     for (const char* module : { "Sofa.Component.Visual",
                                 "Sofa.GL.Component.Rendering3D",
-                                "Sofa.GL.Component.Rendering2D" })
+                                "Sofa.GL.Component.Rendering2D",
+                                "Sofa.GL.Component.Engine" })
     {
         if (!pluginManager.pluginIsLoaded(module))
         {
@@ -407,6 +408,11 @@ void RenderBackendBGFX::registerVisualModelAliases()
 
     // The other Sofa.GL components (lights, shaders...) would call GL without a context.
     bgfxplugin::ignoreGLOnlyComponents(sofa::core::ObjectFactory::getInstance());
+
+    // Replaced by the line above, unless its module is missing. As an alias, it would leave this
+    // module without any component, which RequiredPlugin reports.
+    if (!sofa::core::ObjectFactory::HasCreator("TextureInterpolation"))
+        sofa::core::ObjectFactory::AddAlias("TextureInterpolation", "BGFXTextureInterpolation");
 }
 
 void RenderBackendBGFX::applyReset()
