@@ -876,7 +876,7 @@ void ImGuiGUIEngine::startFrame(sofaglfw::SofaGLFWBaseGUI* baseGUI)
     // advance any pending asynchronous screenshot read-back.
     uint32_t presentedFrame = 0;
     if (auto* backend = baseGUI->getRenderBackend())
-        presentedFrame = backend->present(static_cast<GLFWwindow*>(ImGui::GetMainViewport()->PlatformHandle));
+        presentedFrame = backend->present(m_drawnWindow);
     if (m_platform)
         m_platform->pumpScreenshot(presentedFrame);
 }
@@ -1004,7 +1004,7 @@ void ImGuiGUIEngine::loadFont(float yscale)
 
 void ImGuiGUIEngine::beforeDraw(GLFWwindow* glfwWindow)
 {
-    SOFA_UNUSED(glfwWindow);
+    m_drawnWindow = glfwWindow;
 
     // Bind the offscreen scene target (sized in window units; the backend chooses
     // its pixel size, see IImGuiPlatform::beginSceneTarget).

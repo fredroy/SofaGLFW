@@ -77,6 +77,7 @@ void NullGUIEngine::endFrame()
 
 void NullGUIEngine::beforeDraw(GLFWwindow* window)
 {
+    m_window = window; // the one to present, among several
     // The scene is drawn straight into the backbuffer, in the units its renderer expects.
     sofa::type::Vec2i size;
     if (m_backend)

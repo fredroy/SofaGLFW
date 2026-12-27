@@ -644,10 +644,7 @@ void SofaGLFWBaseGUI::setWindowTitle(GLFWwindow* window, const char* title)
 
 void SofaGLFWBaseGUI::makeCurrentContext(GLFWwindow* glfwWindow)
 {
-    // The GLFW/GL context (if any) is managed by the backend during initEngine.
-    // For bgfx, no GL context is created for the window at all.
-    SOFA_UNUSED(glfwWindow);
-    m_bGlewIsInitialized = true;
+    m_backend->makeCurrent(glfwWindow);
 }
 
 std::size_t SofaGLFWBaseGUI::runLoop(std::size_t targetNbIterations)
@@ -692,6 +689,8 @@ std::size_t SofaGLFWBaseGUI::runLoop(std::size_t targetNbIterations)
                 // while user did not request to close this window (i.e press escape), draw
                 if (!glfwWindowShouldClose(glfwWindow) && !m_guiEngine->isTerminated())
                 {
+                    makeCurrentContext(glfwWindow);
+
                     m_guiEngine->beforeDraw(glfwWindow);
                     sofaGlfwWindow->draw(this->groot, m_vparams);
 
@@ -764,6 +763,11 @@ std::size_t SofaGLFWBaseGUI::runLoop(std::size_t targetNbIterations)
             }
             delete sofaGlfwWindow;
         }
+
+        // The current context may have been the one of a closed window, and the next time step
+        // uses it before a window is drawn (OglModel updates its buffers).
+        if (!closedWindows.empty() && !s_mapWindows.empty())
+            makeCurrentContext(s_mapWindows.begin()->first);
 
 #if SOFAGLFW_HAVE_SOFA_GUI_BATCH
         if (progressBar)

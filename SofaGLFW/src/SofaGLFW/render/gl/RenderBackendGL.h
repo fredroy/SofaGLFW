@@ -36,6 +36,7 @@ public:
     ~RenderBackendGL() override = default;
 
     bool initEngine(GLFWwindow* window, uint32_t width, uint32_t height) override;
+    void makeCurrent(GLFWwindow* window) override;
     void resize(uint32_t width, uint32_t height) override;
     uint32_t present(GLFWwindow* window) override;
     void terminate() override;
@@ -57,7 +58,7 @@ public:
     int  getMsaa() const override { return m_msaa; }
 
 private:
-    GLFWwindow* m_window{nullptr};
+    GLFWwindow* m_window{nullptr}; ///< the window drawn last
     bool m_glewInitialized{false};
     bool m_vsync{false};
     int m_msaa{0};

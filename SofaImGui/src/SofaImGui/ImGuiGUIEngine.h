@@ -90,6 +90,7 @@ public:
 
 protected:
     std::unique_ptr<render::IImGuiPlatform> m_platform;
+    GLFWwindow* m_drawnWindow{ nullptr }; ///< the window whose frame is being drawn, among several
 
     std::pair<float, float> m_viewportWindowSize;
     int m_sceneMsaa{0}; ///< MSAA samples of the offscreen scene target (backend setting)

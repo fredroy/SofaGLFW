@@ -54,6 +54,10 @@ public:
     /// Initialize the graphics engine on the given window. @return success.
     virtual bool initEngine(GLFWwindow* window, uint32_t width, uint32_t height) = 0;
 
+    /// Draw in @p window from now on: called before each window draws its frame, as each window
+    /// has its own OpenGL context. Nothing to do for a backend with a single window (bgfx).
+    virtual void makeCurrent(GLFWwindow* window) { (void)window; }
+
     /// React to a framebuffer/window resize (in framebuffer pixels).
     virtual void resize(uint32_t width, uint32_t height) = 0;
 

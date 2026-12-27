@@ -83,6 +83,15 @@ bool RenderBackendGL::initEngine(GLFWwindow* window, uint32_t width, uint32_t he
     return true;
 }
 
+void RenderBackendGL::makeCurrent(GLFWwindow* window)
+{
+    m_window = window;
+    if (glfwGetCurrentContext() == window)
+        return;
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(m_vsync ? 1 : 0); // each context has its own: setVsync only reaches the current one
+}
+
 void RenderBackendGL::resize(uint32_t width, uint32_t height)
 {
     SOFA_UNUSED(width);

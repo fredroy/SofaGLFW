@@ -245,7 +245,7 @@ private:
     static void content_scale_callback(GLFWwindow* window, float xscale, float yscale);
     static void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 
-    void makeCurrentContext(GLFWwindow* sofaWindow);
+    void makeCurrentContext(GLFWwindow* glfwWindow);
     void runStep();
     void saveCurrentFrame();
 
@@ -254,7 +254,6 @@ private:
     inline static std::size_t s_numberOfActiveWindows = 0;
 
     bool m_bGlfwIsInitialized{ false };
-    bool m_bGlewIsInitialized{ false };
     bool m_bOffscreen{ false };
     bool m_bHideProgressBar{ false };
     std::string m_frameOutputDirectory;
