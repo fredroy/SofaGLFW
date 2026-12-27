@@ -63,7 +63,6 @@
 #include <backends/imgui_impl_glfw.h>
 #include <SofaImGui/render/IImGuiPlatform.h>
 #include <SofaImGui/render/ImGuiPlatformFactory.h>
-#include <SofaGLFW/render/RenderBackendFactory.h>
 #include <SofaGLFW/render/IRenderBackend.h>
 #include <fa-regular-400.h>
 #include <fa-solid-900.h>
@@ -138,19 +137,6 @@ void ImGuiGUIEngine::init()
 
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-    // Resolve which ImGui platform backend to use, matching the render backend.
-    m_renderAPI = sofaglfw::render::RenderBackendFactory::getInstance().resolve(sofaglfw::render::RenderAPI::Auto);
-    m_platform = render::ImGuiPlatformFactory::getInstance().create(m_renderAPI);
-    if (!m_platform)
-    {
-        msg_error("ImGuiGUIEngine") << "No ImGui platform available for the "
-            << sofaglfw::render::toString(m_renderAPI) << " backend.";
-    }
-
-    // Multi-viewport is only supported by backends that advertise it (OpenGL).
-    if (m_platform && m_platform->supportsMultiViewport())
-        io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-
     settings = std::make_unique<Settings>();
     settings->ini.SetUnicode();
     if (sofa::helper::system::FileSystem::exists(sofaimgui::AppIniFile::getAppIniFile()))
@@ -186,9 +172,19 @@ void ImGuiGUIEngine::init()
 
 void ImGuiGUIEngine::initBackend(GLFWwindow* glfwWindow)
 {
-    // Setup Platform/Renderer backends
+    // Setup Platform/Renderer backends: the ImGui platform of the GUI's rendering backend (the window's
+    // user pointer is the GUI). The GUI may have picked another one than the default, for a scene that
+    // holds OpenGL components.
+    if (!m_platform)
+    {
+        const auto* baseGUI = static_cast<sofaglfw::SofaGLFWBaseGUI*>(glfwGetWindowUserPointer(glfwWindow));
+        m_platform = render::ImGuiPlatformFactory::getInstance().create(baseGUI->getRenderAPI());
+    }
     if (m_platform)
     {
+        // Multi-viewport is only supported by backends that advertise it (OpenGL).
+        if (m_platform->supportsMultiViewport())
+            ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
         m_platform->initBackend(glfwWindow);
         m_backendInitialized = true;
     }

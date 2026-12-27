@@ -90,7 +90,6 @@ public:
 
 protected:
     std::unique_ptr<render::IImGuiPlatform> m_platform;
-    sofaglfw::render::RenderAPI m_renderAPI{ sofaglfw::render::RenderAPI::Auto };
 
     std::pair<float, float> m_viewportWindowSize;
     int m_sceneMsaa{0}; ///< MSAA samples of the offscreen scene target (backend setting)
